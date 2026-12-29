@@ -215,7 +215,27 @@ func (s *Service) Exchange(ctx context.Context, srv store.Server, f Flow, code s
 	if err := s.stillCurrent(ctx, f.started); err != nil {
 		return err
 	}
-	return s.Creds.PutOAuthToken(ctx, f.UserSub, srv.ID, stored)
+	return s.putChecked(ctx, f.UserSub, f.started, stored)
+}
+
+// putChecked stores the token and checks the server again afterwards: an
+// edit committed between the check before the write and the write itself
+// would otherwise leave a token bound to the old origin or client. The
+// re-check and the cleanup run on a context a client disconnect cannot cancel.
+func (s *Service) putChecked(ctx context.Context, userSub string, snap store.Server, tok credentials.OAuthToken) error {
+	if err := s.Creds.PutOAuthToken(ctx, userSub, snap.ID, tok); err != nil {
+		return err
+	}
+	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	err := s.stillCurrent(cctx, snap)
+	if err == nil {
+		return nil
+	}
+	if derr := s.Creds.Delete(cctx, userSub, snap.ID); derr != nil {
+		s.log().Error("oauth: token stored for a changed server left behind", "server", snap.ID, "err", derr)
+	}
+	return err
 }
 
 func origin(raw string) string {
@@ -390,8 +410,8 @@ func (s *Service) refreshOnce(ctx context.Context, srv store.Server, userSub, re
 		}
 		return "", err
 	}
-	if err := s.Creds.PutOAuthToken(ctx, userSub, srv.ID, stored); err != nil {
-		return "", err
+	if err := s.putChecked(ctx, userSub, srv, stored); err != nil {
+		return "", s.supersededAsDisconnect(err)
 	}
 	return stored.AccessToken, nil
 }

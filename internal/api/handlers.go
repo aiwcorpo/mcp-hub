@@ -366,6 +366,18 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
+	// Runs before anything below can fail and return, on a context that a
+	// client disconnect cannot cancel.
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+	defer cancel()
+	if old.CredentialKind != in.CredentialKind || originChanged || clientChanged {
+		// Second pass after the commit: a token stored between the first
+		// deletion and the commit is removed here, and one stored after this
+		// is refused by the check in putCredential.
+		if err := a.Creds.DeleteAllForServer(cleanupCtx, id); err != nil {
+			a.Log.Error("api: credentials of a changed server left behind", "server", id, "err", err)
+		}
+	}
 	if newSecret != "" {
 		// Written only after the row is committed, so a failed update never
 		// leaves the new secret next to the old token URL.
@@ -383,14 +395,6 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		if err := a.Creds.PutOAuthClientSecret(r.Context(), id, in.OAuth.ClientSecret); err != nil {
 			a.serverError(w, r, err)
 			return
-		}
-	}
-	if old.CredentialKind != in.CredentialKind || originChanged || clientChanged {
-		// Second pass after the commit: a token stored between the first
-		// deletion and the commit is removed here, and one stored after this
-		// is refused by the check in putCredential.
-		if err := a.Creds.DeleteAllForServer(context.WithoutCancel(r.Context()), id); err != nil {
-			a.Log.Error("api: credentials of a changed server left behind", "server", id, "err", err)
 		}
 	}
 	a.forgetToken(id)
