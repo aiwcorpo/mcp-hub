@@ -329,7 +329,14 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/NoPAT"
+          description: |
+            The server does not use personal access tokens (`no_pat`), or an
+            administrator changed its address or kind while the token was being
+            stored (`conflict`); the token is then not kept.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
           $ref: "#/components/responses/Invalid"
     delete:

@@ -570,3 +570,20 @@ func TestOAuthServerLifecycle(t *testing.T) {
 		t.Fatalf("deleting the server left %v", p)
 	}
 }
+
+func TestOAuthPublicMarkerDropsStoredSecret(t *testing.T) {
+	e := newEnv(t, false)
+	if status, _, _ := e.do(t, "hub-admin", "POST", "/api/v1/servers", oauthServerBody("sample")); status != 201 {
+		t.Fatal("create")
+	}
+	b := oauthServerBody("sample")
+	o := b["oauth"].(map[string]any)
+	delete(o, "clientSecret")
+	o["publicClient"] = true
+	if status, got, _ := e.do(t, "hub-admin", "PUT", "/api/v1/servers/sample", b); status != 200 {
+		t.Fatalf("mark public = %d %v", status, got)
+	}
+	if p := e.vault.Paths(); len(p) != 0 {
+		t.Fatalf("the secret of a client marked public is still stored: %v", p)
+	}
+}

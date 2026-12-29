@@ -313,6 +313,15 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// The old client secret goes before the row changes: if writing the new
+	// one fails after the commit, the hub then has no secret for the new
+	// token URL instead of sending the old one there.
+	if old.OAuth.Enabled() && (clientChanged || !newOAuth.Enabled() || in.OAuth.PublicClient) {
+		if err := a.Creds.DeleteOAuthClientSecret(r.Context(), id); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+	}
 	srv := store.Server{ID: id, DisplayName: strings.TrimSpace(in.DisplayName), URL: in.URL, CredentialKind: in.CredentialKind, Intermediary: newInter, OAuth: newOAuth}
 	changes := map[string]any{}
 	if old.Intermediary != newInter {
@@ -363,10 +372,6 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		if err := a.Creds.PutOAuthClientSecret(r.Context(), id, in.OAuth.ClientSecret); err != nil {
 			a.serverError(w, r, err)
 			return
-		}
-	case old.OAuth.Enabled() && !newOAuth.Enabled():
-		if err := a.Creds.DeleteOAuthClientSecret(r.Context(), id); err != nil {
-			a.Log.Error("api: OAuth client secret of a server left behind", "server", id, "err", err)
 		}
 	}
 	if old.Intermediary.Enabled() && !newInter.Enabled() {
@@ -532,6 +537,17 @@ func (a *API) putCredential(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := a.Creds.PutPAT(r.Context(), p.Subject, s.ID, in.Token); err != nil {
 		a.serverError(w, r, err)
+		return
+	}
+	// An administrator may have moved the server to another origin or kind
+	// while the token was being stored; updateServer deletes credentials
+	// before its commit, so a token written in between would outlive it.
+	cur, err := a.Store.GetServer(r.Context(), s.ID)
+	if err != nil || cur.CredentialKind != store.KindPAT || !sameOrigin(cur.URL, s.URL) {
+		if derr := a.Creds.Delete(r.Context(), p.Subject, s.ID); derr != nil {
+			a.Log.Error("api: token stored for a changed server left behind", "server", s.ID, "err", derr)
+		}
+		writeErr(w, http.StatusConflict, "conflict", "the server changed while the token was stored; check it and store the token again")
 		return
 	}
 	a.Log.Info("credential stored", "user", p.DisplayName(), "server", s.ID, "kind", store.KindPAT)
