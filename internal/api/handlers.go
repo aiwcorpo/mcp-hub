@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -286,9 +287,11 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 	}
 	newSecret := ""
 	originChanged := !sameOrigin(old.URL, in.URL)
+	interEndpointChanged := false
 	if in.Intermediary != nil {
 		newSecret = in.Intermediary.ClientSecret
 		endpointChanged := !old.Intermediary.Enabled() || originChanged || old.Intermediary.TokenURL != newInter.TokenURL || old.Intermediary.ClientID != newInter.ClientID
+		interEndpointChanged = endpointChanged
 		switch {
 		case newSecret == "" && endpointChanged:
 			invalidField(w, "intermediary", "clientSecret: required when the server URL host, the token URL or the client id is new or changed")
@@ -321,6 +324,14 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 			a.serverError(w, r, err)
 			return
 		}
+	}
+	// The same holds for the intermediary secret and its token endpoint.
+	if old.Intermediary.Enabled() && (interEndpointChanged || !newInter.Enabled()) {
+		if err := a.Creds.DeleteIntermediarySecret(r.Context(), id); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		a.forgetToken(id)
 	}
 	srv := store.Server{ID: id, DisplayName: strings.TrimSpace(in.DisplayName), URL: in.URL, CredentialKind: in.CredentialKind, Intermediary: newInter, OAuth: newOAuth}
 	changes := map[string]any{}
@@ -374,9 +385,12 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if old.Intermediary.Enabled() && !newInter.Enabled() {
-		if err := a.Creds.DeleteIntermediarySecret(r.Context(), id); err != nil {
-			a.Log.Error("api: intermediary secret of a server left behind", "server", id, "err", err)
+	if old.CredentialKind != in.CredentialKind || originChanged || clientChanged {
+		// Second pass after the commit: a token stored between the first
+		// deletion and the commit is removed here, and one stored after this
+		// is refused by the check in putCredential.
+		if err := a.Creds.DeleteAllForServer(context.WithoutCancel(r.Context()), id); err != nil {
+			a.Log.Error("api: credentials of a changed server left behind", "server", id, "err", err)
 		}
 	}
 	a.forgetToken(id)
@@ -542,9 +556,12 @@ func (a *API) putCredential(w http.ResponseWriter, r *http.Request) {
 	// An administrator may have moved the server to another origin or kind
 	// while the token was being stored; updateServer deletes credentials
 	// before its commit, so a token written in between would outlive it.
-	cur, err := a.Store.GetServer(r.Context(), s.ID)
+	// A client that disconnects now must not skip the check and the cleanup.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+	defer cancel()
+	cur, err := a.Store.GetServer(ctx, s.ID)
 	if err != nil || cur.CredentialKind != store.KindPAT || !sameOrigin(cur.URL, s.URL) {
-		if derr := a.Creds.Delete(r.Context(), p.Subject, s.ID); derr != nil {
+		if derr := a.Creds.Delete(ctx, p.Subject, s.ID); derr != nil {
 			a.Log.Error("api: token stored for a changed server left behind", "server", s.ID, "err", derr)
 		}
 		writeErr(w, http.StatusConflict, "conflict", "the server changed while the token was stored; check it and store the token again")
