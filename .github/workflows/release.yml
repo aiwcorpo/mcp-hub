@@ -1,0 +1,304 @@
+# Release on a version tag (vX.Y.Z or vX.Y.Z-suffix) of a commit on main. Publishes ghcr.io/aiwcorpo/mcp-hub for
+# linux/amd64 and linux/arm64, signs it with cosign (keyless), attaches one SPDX SBOM per platform as a cosign
+# attestation and as a release file, attests build provenance, builds the offline bundles from the published image
+# and creates a draft GitHub release with attested files. A version tag in the registry is overwritten only by a
+# re-run for the same commit. The jobs that publish wait for an approval in the environment "release".
+#
+# Jobs:
+#   prepare  contents: read. Checks the tag, the ancestry on main and the CHANGELOG section; saves the release notes.
+#   image    packages, id-token, attestations: write. Builds and pushes the multi-arch image, signs, SBOMs, provenance.
+#            The Dockerfile build runs in BuildKit and does not see the registry credentials of the runner.
+#   bundles  contents: read. One offline bundle per architecture through offline/build.sh -i, which saves the image
+#            digest that image signed instead of rebuilding it. The package must be public: there is no login here.
+#   release  contents, id-token, attestations: write. No checkout and no build tool; assembles SHA256SUMS, attests the
+#            release files and creates the draft release.
+# Not run yet at the time of writing: checked with actionlint, not by a tag push.
+name: release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/aiwcorpo/mcp-hub
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      minor: ${{ steps.version.outputs.minor }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Tag is a version and its commit is on main
+        id: version
+        run: |
+          case "$GITHUB_REF_NAME" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "not a version tag: $GITHUB_REF_NAME" >&2; exit 1 ;;
+          esac
+          version="${GITHUB_REF_NAME#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "not a semantic version: $version" >&2
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "tagged commit $GITHUB_SHA is not on main" >&2
+            exit 1
+          fi
+          # The floating major.minor tag only follows final releases, never a pre-release.
+          case "$version" in
+            *-*) prerelease=true; minor= ;;
+            *) prerelease=false; minor="${version%.*}" ;;
+          esac
+          {
+            echo "version=$version"
+            echo "minor=$minor"
+            echo "prerelease=$prerelease"
+          } >>"$GITHUB_OUTPUT"
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p notes
+          awk -v head="## [$VERSION]" 'index($0, head) == 1 { on = 1; next } on && /^## \[/ { exit } on' CHANGELOG.md |
+            grep -Ev '^\[[^]]+\]: ' >notes/release-notes.md || true
+          if ! grep -q '[^[:space:]]' notes/release-notes.md; then
+            echo "CHANGELOG.md has no section '## [$VERSION]' with content" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: notes/release-notes.md
+          if-no-files-found: error
+
+  image:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MINOR: ${{ needs.prepare.outputs.minor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The final stage runs addgroup and adduser on the target platform, so arm64 needs emulation on an amd64 runner.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Version tag is not published for another commit
+        # A moved or recreated git tag must not change what a published version names. A re-run after a later step
+        # failed finds the tag it pushed itself, recognised by the revision label. Only a missing manifest counts as
+        # unpublished; a registry or auth error stops the job. The major.minor tag moves on purpose and is not checked.
+        run: |
+          if out=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Image}}' 2>&1); then
+            revisions=$(printf '%s' "$out" | jq -r '[.. | objects | .["org.opencontainers.image.revision"]? | select(.)] | unique | .[]')
+            if [ "$revisions" != "$GITHUB_SHA" ]; then
+              echo "tag already published for another commit: $IMAGE:$VERSION" >&2
+              exit 1
+            fi
+            echo "tag exists for this commit, continuing a failed run"
+          elif printf '%s' "$out" | grep -Eqi 'not found|MANIFEST_UNKNOWN'; then
+            echo "tag not published yet"
+          else
+            printf 'cannot check %s:\n%s\n' "$IMAGE:$VERSION" "$out" >&2
+            exit 1
+          fi
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          target: mcp-hub
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ env.VERSION }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.VERSION }}
+            ${{ env.MINOR != '' && format('{0}:{1}', env.IMAGE, env.MINOR) || '' }}
+          push: true
+          # Provenance and the SBOM come from the steps below, signed with the identity of this workflow.
+          provenance: false
+          sbom: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the image
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+      # Syft resolves an index to the runner platform, so each platform manifest gets its own SBOM and attestation.
+      - name: Platform manifests
+        id: platforms
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          manifests=$(docker buildx imagetools inspect "$IMAGE@$DIGEST" --format '{{json .Manifest}}')
+          for arch in amd64 arm64; do
+            d=$(printf '%s' "$manifests" | jq -r --arg a "$arch" '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == $a) | .digest] | if length == 1 then .[0] else empty end')
+            if [ -z "$d" ]; then
+              echo "no single linux/$arch manifest in $IMAGE@$DIGEST" >&2
+              exit 1
+            fi
+            echo "$arch=$d" >>"$GITHUB_OUTPUT"
+          done
+      - name: SBOM linux/amd64 (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.platforms.outputs.amd64 }}
+          format: spdx-json
+          output-file: mcp-hub-${{ env.VERSION }}-linux-amd64.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: SBOM linux/arm64 (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.platforms.outputs.arm64 }}
+          format: spdx-json
+          output-file: mcp-hub-${{ env.VERSION }}-linux-arm64.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Attach the SBOMs to the platform images
+        env:
+          AMD64: ${{ steps.platforms.outputs.amd64 }}
+          ARM64: ${{ steps.platforms.outputs.arm64 }}
+        run: |
+          cosign attest --yes --type spdxjson --predicate "mcp-hub-$VERSION-linux-amd64.spdx.json" "$IMAGE@$AMD64"
+          cosign attest --yes --type spdxjson --predicate "mcp-hub-$VERSION-linux-arm64.spdx.json" "$IMAGE@$ARM64"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: mcp-hub-${{ env.VERSION }}-linux-*.spdx.json
+          if-no-files-found: error
+
+  bundles:
+    needs: [prepare, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        arch: [amd64, arm64]
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No module cache: a tag run must not restore a cache that a branch run wrote.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      # build.sh saves one platform with docker save --platform, which needs the containerd image store; the runner
+      # uses the classic one by default.
+      - name: Docker with the containerd image store
+        run: |
+          f=/etc/docker/daemon.json
+          [ -s "$f" ] || echo '{}' | sudo tee "$f" >/dev/null
+          sudo jq '.features = ((.features // {}) + {"containerd-snapshotter": true})' "$f" | sudo tee "$f.new" >/dev/null
+          sudo mv "$f.new" "$f"
+          sudo systemctl restart docker
+          docker info --format '{{ .DriverStatus }}' | grep -q io.containerd.snapshotter
+      - name: Offline bundle
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: offline/build.sh -v "$VERSION" -a "$ARCH" -o "$RUNNER_TEMP/dist" -i "$IMAGE@$IMAGE_DIGEST"
+      - name: Only the archive leaves the job
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p upload
+          cp "$RUNNER_TEMP/dist/mcp-hub-offline-$VERSION-linux-$ARCH.tar.gz" upload/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-${{ matrix.arch }}
+          path: upload/
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, image, bundles]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: assets
+      - name: Check the files and write SHA256SUMS
+        run: |
+          cd assets
+          found="$(find . -type f | sed 's|^\./||' | sort)"
+          want="$(printf '%s\n' \
+            "bundle-amd64/mcp-hub-offline-$VERSION-linux-amd64.tar.gz" \
+            "bundle-arm64/mcp-hub-offline-$VERSION-linux-arm64.tar.gz" \
+            "notes/release-notes.md" \
+            "sbom/mcp-hub-$VERSION-linux-amd64.spdx.json" \
+            "sbom/mcp-hub-$VERSION-linux-arm64.spdx.json")"
+          if [ "$found" != "$want" ]; then
+            printf 'unexpected files in the artifacts\nfound:\n%s\nwant:\n%s\n' "$found" "$want" >&2
+            exit 1
+          fi
+          mkdir -p ../files
+          cp sbom/*.spdx.json bundle-*/*.tar.gz ../files/
+          cd ../files
+          sha256sum -- *.tar.gz *.spdx.json >SHA256SUMS
+      - name: Attest the release files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: files/*
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # A re-run finds the draft that an earlier run left; replace its files instead of failing.
+          if gh release list --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName' | grep -Fxq "$GITHUB_REF_NAME"; then
+            gh release upload "$GITHUB_REF_NAME" files/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file assets/notes/release-notes.md
+            exit 0
+          fi
+          flags=()
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file assets/notes/release-notes.md "${flags[@]}" files/*

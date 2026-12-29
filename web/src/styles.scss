@@ -1,0 +1,859 @@
+@use '@angular/material' as mat;
+
+html {
+  color-scheme: light dark;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: (
+        plain-family: (
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Helvetica Neue',
+          Arial,
+          sans-serif,
+        ),
+        brand-family: (
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Helvetica Neue',
+          Arial,
+          sans-serif,
+        ),
+      ),
+      density: 0,
+    )
+  );
+
+  /*
+   * Flat near-black surface, one border colour, light primary button. Text and status colours keep at least
+   * 4.5:1 on the surface; borders of form fields use the stronger tone (3:1) because they are the only
+   * boundary of the control.
+   */
+  --pm-bg: light-dark(#fbfbfa, #0b0c0e);
+  --pm-surface: light-dark(#ffffff, #141619);
+  --pm-surface-2: light-dark(#eff0f2, #1a1d21);
+  --pm-surface-raised: light-dark(#ffffff, #22262b);
+  --pm-border: light-dark(#d8dade, #2a2e34);
+  --pm-border-strong: light-dark(#7d838d, #596069);
+  --pm-text: light-dark(#16181b, #edeef0);
+  --pm-muted: light-dark(#585e68, #9097a1);
+  --pm-ok: light-dark(#1d6b45, #4fb286);
+  --pm-warn: light-dark(#8a5a00, #e8a93a);
+  --pm-danger: light-dark(#b3261e, #f0645a);
+  --pm-link: light-dark(#1f4fd1, #5b8cff);
+  --pm-on-strong: light-dark(#ffffff, #0b0c0e);
+  --pm-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --pm-radius: 6px;
+  --pm-gutter: 24px;
+
+  --mat-sys-surface: var(--pm-bg);
+  --mat-sys-background: var(--pm-bg);
+  --mat-sys-on-surface: var(--pm-text);
+  --mat-sys-on-background: var(--pm-text);
+  --mat-sys-on-surface-variant: var(--pm-muted);
+  --mat-sys-surface-variant: var(--pm-surface-2);
+  --mat-sys-surface-container-lowest: var(--pm-bg);
+  --mat-sys-surface-container-low: var(--pm-surface);
+  --mat-sys-surface-container: var(--pm-surface);
+  --mat-sys-surface-container-high: var(--pm-surface-2);
+  --mat-sys-surface-container-highest: var(--pm-surface-2);
+  --mat-sys-outline: var(--pm-border-strong);
+  --mat-sys-outline-variant: var(--pm-border);
+  --mat-sys-primary: var(--pm-text);
+  --mat-sys-on-primary: var(--pm-on-strong);
+  --mat-sys-primary-container: var(--pm-surface-2);
+  --mat-sys-on-primary-container: var(--pm-text);
+  --mat-sys-secondary-container: var(--pm-surface-2);
+  --mat-sys-on-secondary-container: var(--pm-text);
+  --mat-sys-error: var(--pm-danger);
+  --mat-sys-on-error: var(--pm-on-strong);
+  --mat-sys-inverse-surface: var(--pm-text);
+  --mat-sys-inverse-on-surface: var(--pm-bg);
+  --mat-sys-inverse-primary: var(--pm-link);
+  --mat-sys-surface-tint: transparent;
+
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--pm-radius),
+      outlined-container-shape: var(--pm-radius),
+      text-container-shape: var(--pm-radius),
+      protected-container-shape: var(--pm-radius),
+      tonal-container-shape: var(--pm-radius),
+      filled-container-height: 38px,
+      outlined-container-height: 38px,
+      text-container-height: 38px,
+      filled-label-text-weight: 500,
+      outlined-label-text-weight: 500,
+      text-label-text-weight: 500,
+      filled-label-text-size: 14px,
+      outlined-label-text-size: 14px,
+      text-label-text-size: 14px,
+      outlined-outline-color: var(--pm-border),
+      outlined-label-text-color: var(--pm-text),
+      filled-container-color: var(--pm-text),
+      filled-label-text-color: var(--pm-on-strong),
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-shape: 8px,
+      container-color: var(--pm-surface-raised),
+      subhead-size: 18px,
+      subhead-weight: 500,
+    )
+  );
+
+  @include mat.checkbox-overrides(
+    (
+      selected-icon-color: var(--pm-text),
+      selected-hover-icon-color: var(--pm-text),
+      selected-focus-icon-color: var(--pm-text),
+      selected-pressed-icon-color: var(--pm-text),
+      selected-checkmark-color: var(--pm-on-strong),
+      unselected-icon-color: var(--pm-border-strong),
+      unselected-hover-icon-color: var(--pm-text),
+      unselected-focus-icon-color: var(--pm-text),
+      disabled-unselected-icon-color: var(--pm-border),
+      label-text-color: var(--pm-text),
+      disabled-label-color: var(--pm-muted),
+    )
+  );
+
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: var(--pm-radius),
+      container-color: var(--pm-surface-2),
+      supporting-text-color: var(--pm-text),
+    )
+  );
+}
+
+html.theme-light {
+  color-scheme: light;
+}
+
+html.theme-dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding-bottom: var(--pm-toast-space, 0);
+  background: var(--pm-bg);
+  color: var(--pm-text);
+  font:
+    400 14px / 1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+h1 {
+  font-size: 20px;
+}
+
+h2 {
+  font-size: 16px;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--pm-link);
+}
+
+code,
+.mono {
+  font-family: var(--pm-mono);
+  font-size: 13px;
+}
+
+button {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pm-link);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--pm-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.form-field {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  margin-bottom: 20px;
+
+  label {
+    font-weight: 500;
+  }
+
+  input[type='text'],
+  input[type='password'],
+  input[type='date'],
+  input[type='search'] {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--pm-border-strong);
+    border-radius: var(--pm-radius);
+    background: var(--pm-bg);
+    color: var(--pm-text);
+    font: inherit;
+  }
+
+  input::placeholder {
+    color: var(--pm-muted);
+    opacity: 1;
+  }
+
+  input.invalid,
+  input[aria-invalid='true'] {
+    border-color: var(--pm-danger);
+  }
+
+  .hint {
+    color: var(--pm-muted);
+    font-size: 13px;
+  }
+
+  .error {
+    color: var(--pm-danger);
+    font-size: 13px;
+  }
+}
+
+.searchbox {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 320px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--pm-border-strong);
+  border-radius: var(--pm-radius);
+  background: var(--pm-bg);
+  color: var(--pm-text);
+  font: inherit;
+}
+
+.searchbox::placeholder {
+  color: var(--pm-muted);
+  opacity: 1;
+}
+
+app-state a,
+app-state button.action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pm-link);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+app-state a:hover,
+app-state button.action:hover {
+  text-decoration: underline;
+}
+
+.state-danger {
+  color: var(--pm-danger);
+}
+
+.state-warn {
+  color: var(--pm-warn);
+}
+
+.state-ok {
+  color: var(--pm-text);
+}
+
+.state-neutral {
+  color: var(--pm-muted);
+}
+
+/*
+ * Building blocks shared by the screens. They live here rather than in component styles because every list,
+ * form and detail screen uses the same table, field and panel, as the earlier portal did screen by screen.
+ */
+
+.lead {
+  max-width: 720px;
+  margin-bottom: 16px;
+  color: var(--pm-muted);
+}
+
+.hint {
+  margin: 0;
+  color: var(--pm-muted);
+  font-size: 13px;
+}
+
+.problem {
+  margin: 0;
+  color: var(--pm-danger);
+  font-size: 13px;
+}
+
+.block {
+  display: block;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+/* Doubled with the Material class: its component styles load after this file and would win a tie. */
+.mat-mdc-button-base.quiet {
+  --mat-button-filled-container-color: transparent;
+  --mat-button-filled-label-text-color: var(--pm-text);
+  border: 1px solid var(--pm-border);
+}
+
+/*
+ * The dialog is raised above the cards and outlined, and the backdrop is darker in the dark theme: at 0.32 black
+ * over the near-black page the dialog read as one more card overlapping the page.
+ */
+.mat-mdc-dialog-container .mat-mdc-dialog-surface {
+  border: 1px solid var(--pm-border);
+}
+
+.cdk-overlay-dark-backdrop {
+  background: light-dark(#16181b52, #000000b3);
+}
+
+.mat-mdc-button-base.danger {
+  --mat-button-filled-container-color: var(--pm-danger);
+  --mat-button-filled-label-text-color: var(--pm-on-strong);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 20px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 12px 8px;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--pm-border);
+    font-weight: 400;
+  }
+
+  thead th {
+    padding-block: 10px;
+    color: var(--pm-muted);
+    font-size: 13px;
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+
+  &.top td,
+  &.top th {
+    vertical-align: top;
+  }
+
+  .c-actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .c-actions > * + * {
+    margin-left: 8px;
+  }
+
+  /* Raises the 38 px buttons so their labels sit on the first text line of the other cells. */
+  &.top .c-actions {
+    padding-top: 4px;
+  }
+
+  .nowrap {
+    white-space: nowrap;
+  }
+
+  .url {
+    overflow-wrap: break-word;
+  }
+
+  .c-time {
+    white-space: nowrap;
+  }
+
+  .sub {
+    display: block;
+    color: var(--pm-muted);
+    font-weight: 400;
+  }
+
+  .form-row td {
+    padding-block: 4px 16px;
+    border-top: 0;
+  }
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1px solid var(--pm-border-strong);
+  border-radius: var(--pm-radius);
+  white-space: nowrap;
+  color: var(--pm-text);
+  font-size: 13px;
+}
+
+.tag-danger {
+  border-color: var(--pm-danger);
+  color: var(--pm-danger);
+  font-weight: 600;
+}
+
+.tag-warn {
+  border-color: var(--pm-warn);
+  color: var(--pm-warn);
+}
+
+.tag-neutral {
+  color: var(--pm-muted);
+}
+
+.empty {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
+  padding-top: 16px;
+
+  h2 {
+    font-size: 18px;
+  }
+}
+
+.panel {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 520px;
+  padding: 20px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
+  background: var(--pm-surface);
+
+  h1,
+  h2 {
+    font-size: 16px;
+  }
+}
+
+.editor {
+  margin-top: 20px;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
+  background: var(--pm-surface);
+
+  &:first-child {
+    margin-top: 0;
+  }
+
+  > h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin-bottom: 8px;
+  }
+}
+
+.subtitle {
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.facts-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+
+  dt {
+    color: var(--pm-muted);
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.fact-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  gap: 4px 16px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  max-width: 760px;
+  margin-top: 8px;
+}
+
+.section-title {
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+
+  &.wide {
+    grid-column: 1 / -1;
+  }
+
+  > label,
+  > .legend,
+  legend {
+    font-weight: 500;
+  }
+
+  select,
+  input[type='text'],
+  input[type='url'],
+  input[type='password'],
+  input[type='search'] {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--pm-border-strong);
+    border-radius: var(--pm-radius);
+    background: var(--pm-bg);
+    color: var(--pm-text);
+    font: inherit;
+  }
+
+  input::placeholder {
+    color: var(--pm-muted);
+    opacity: 1;
+  }
+
+  input:disabled {
+    background: var(--pm-surface-2);
+    color: var(--pm-muted);
+  }
+
+  [aria-invalid='true'] {
+    border-color: var(--pm-danger);
+  }
+}
+
+.form .actions,
+.form .wide {
+  grid-column: 1 / -1;
+}
+
+fieldset.field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--pm-text);
+  }
+}
+
+.mode-box {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 12px;
+  border: 1px solid var(--pm-border);
+  border-radius: var(--pm-radius);
+}
+
+.select-inline {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--pm-border-strong);
+  border-radius: var(--pm-radius);
+  background: var(--pm-bg);
+  color: var(--pm-text);
+  font: inherit;
+}
+
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--pm-border);
+  font-size: 13px;
+
+  a,
+  button {
+    padding: 2px 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--pm-muted);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  a:hover,
+  button:hover {
+    color: var(--pm-text);
+  }
+
+  .active {
+    border-bottom-color: var(--pm-text);
+    color: var(--pm-text);
+    font-weight: 600;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+
+  input,
+  select {
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--pm-border-strong);
+    border-radius: var(--pm-radius);
+    background: var(--pm-surface);
+    color: var(--pm-text);
+    font: inherit;
+  }
+
+  input {
+    width: 320px;
+    max-width: 100%;
+  }
+
+  input::placeholder {
+    color: var(--pm-muted);
+    opacity: 1;
+  }
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+@media (max-width: 719px) {
+  /* With the padding removed in the shell header, Material's 64 px minimum would centre a short label off the gutter. */
+  .shell-head .mat-mdc-button-base.head-button {
+    min-width: 0;
+  }
+
+  .form,
+  .mode-box {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fact-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Below 720 px each row becomes a stacked block labelled from data-label, as on the earlier portal. */
+  .table.stack {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tr {
+      display: block;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--pm-border);
+    }
+
+    th,
+    td {
+      display: grid;
+      grid-template-columns: minmax(110px, 40%) 1fr;
+      gap: 8px;
+      padding: 3px 0;
+      border: 0;
+    }
+
+    th:not([data-label]) {
+      display: block;
+    }
+
+    th[data-label]::before,
+    td[data-label]::before {
+      content: attr(data-label);
+      content: attr(data-label) / '';
+      color: var(--pm-muted);
+      font-weight: 400;
+    }
+
+    .c-actions {
+      display: block;
+      padding-top: 8px;
+      text-align: left;
+      white-space: normal;
+    }
+  }
+}
+
+.copy-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.detail-actions {
+  margin-top: 20px;
+}
+
+.tool-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.clamp {
+  max-width: 56ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+}
+
+.steps {
+  margin-top: 16px;
+}
+
+.test-busy {
+  margin-top: 12px;
+}
+
+a.plain {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.plain:hover {
+  text-decoration: underline;
+}
+
+.token-form {
+  display: grid;
+  gap: 12px;
+  max-width: 520px;
+}
+
+.small-code {
+  font-size: 12px;
+}
+
+.none,
+.note {
+  margin-top: 16px;
+}
+
+.tool-name.nowrap {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}

@@ -1,0 +1,11 @@
+.git
+.idea
+bin
+web/node_modules
+web/.angular
+internal/web/dist/app
+.env
+.gstack
+offline/dist
+backups
+mcp-hub-backup-*

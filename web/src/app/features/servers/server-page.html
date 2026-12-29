@@ -1,0 +1,335 @@
+<h1 class="visually-hidden" i18n="@@server.title">Server</h1>
+
+@if (loading()) {
+  <app-loading />
+} @else if (error()) {
+  <app-load-error [message]="error()" (retry)="load()" />
+} @else if (server(); as s) {
+  <section class="editor" aria-labelledby="server-title">
+    <h2 id="server-title">
+      {{ s.displayName }}
+      <code class="muted">{{ s.id }}</code>
+    </h2>
+
+    @if (s.url.startsWith('http://')) {
+      <app-state kind="warning">
+        <strong i18n="@@server.plainTitle">Plain HTTP.</strong>&ngsp;<ng-container
+          i18n="@@server.plainText"
+          >Traffic to this server is not encrypted.</ng-container
+        >
+      </app-state>
+    }
+
+    <h3 class="subtitle" i18n="@@server.settings">Settings</h3>
+    <dl class="facts-list">
+      <div class="fact-row">
+        <dt i18n="@@server.address">Address</dt>
+        <dd>
+          <code>{{ s.url }}</code>
+        </dd>
+      </div>
+      <div class="fact-row">
+        <dt i18n="@@server.credential">Credential of users</dt>
+        <dd>{{ credentialLabel(s.credentialKind) }}</dd>
+      </div>
+      @if (s.intermediary; as i) {
+        <div class="fact-row">
+          <dt i18n="@@server.intermediary">Intermediary</dt>
+          <dd>
+            <ng-container i18n="@@server.intermediaryClient">Client credentials of</ng-container
+            >&ngsp;<code>{{ i.clientId }}</code>
+            <span class="muted block"
+              ><code>{{ i.tokenUrl }}</code></span
+            >
+          </dd>
+        </div>
+      }
+      @if (s.oauth; as o) {
+        <div class="fact-row">
+          <dt i18n="@@server.oauthClient">OAuth client</dt>
+          <dd>
+            <code>{{ o.clientId }}</code>
+          </dd>
+        </div>
+        <div class="fact-row">
+          <dt i18n="@@server.redirectUri">Redirect URI</dt>
+          <dd class="copy-line">
+            <code>{{ o.redirectUri }}</code>
+            <app-copy-button
+              [text]="o.redirectUri"
+              what="redirect URI"
+              i18n-what="@@server.redirectUriWhat"
+            />
+          </dd>
+        </div>
+      }
+      <div class="fact-row">
+        <dt i18n="@@server.role">Your role</dt>
+        <dd>{{ roleLabel(s.role) }}</dd>
+      </div>
+      <div class="fact-row">
+        <dt i18n="@@server.account">Your account</dt>
+        <dd>
+          @if (s.credentialKind === 'none') {
+            <span class="state-neutral" i18n="@@server.notNeeded">Not needed</span>
+          } @else if (s.connected) {
+            <span class="state-ok" i18n="@@server.connected">Connected</span>
+            <span aria-hidden="true"> &middot; </span>
+            <a [routerLink]="['/connections', s.id]" i18n="@@server.manage">Manage</a>
+          } @else {
+            <span class="state-warn" i18n="@@server.notConnected">Not connected</span>
+            <span aria-hidden="true"> &middot; </span>
+            <a [routerLink]="['/connections', s.id]" i18n="@@server.connect">Connect</a>
+          }
+        </dd>
+      </div>
+    </dl>
+
+    @if (store.isAdmin()) {
+      <div class="actions detail-actions">
+        <a
+          mat-flat-button
+          class="quiet"
+          [routerLink]="['/servers', s.id, 'edit']"
+          i18n="@@server.edit"
+          >Edit</a
+        >
+        <button
+          mat-flat-button
+          type="button"
+          class="quiet"
+          [disabled]="deleting()"
+          (click)="remove(s)"
+          i18n="@@server.delete"
+        >
+          Delete
+        </button>
+      </div>
+    }
+  </section>
+
+  @if (store.isAdmin()) {
+    @if (s.groups) {
+      <section class="editor" aria-labelledby="groups-title">
+        <h2 id="groups-title" i18n="@@server.groupsTitle">
+          Groups to create in the identity provider
+        </h2>
+        <p class="lead" i18n="@@server.groupsLead">
+          A higher role contains the lower ones. Without any of these groups the server is invisible
+          to a user.
+        </p>
+        <table class="table">
+          <caption class="visually-hidden" i18n="@@server.groupsCaption">
+            Groups to create in the identity provider
+          </caption>
+          <tbody>
+            @for (g of groupRows(); track g.name) {
+              <tr>
+                <th scope="row">{{ g.role }}</th>
+                <td>
+                  <code>{{ g.name }}</code>
+                </td>
+                <td class="c-actions">
+                  <app-copy-button [text]="g.name" [what]="g.name" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    <section class="editor" aria-labelledby="test-title">
+      <h2 id="test-title" i18n="@@server.testTitle">Connection test</h2>
+      <p class="lead">
+        <ng-container i18n="@@server.testLead"
+          >Runs DNS, TLS, the intermediary token, initialize and tools/list as you.</ng-container
+        >
+        @if (s.credentialKind === 'pat') {
+          &ngsp;<ng-container i18n="@@server.testNeedsPat"
+            >Store your own token first on the My connections page.</ng-container
+          >
+        } @else if (s.credentialKind === 'oauth') {
+          &ngsp;<ng-container i18n="@@server.testNeedsOauth"
+            >Connect your account first on the My connections page.</ng-container
+          >
+        }
+      </p>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="testing()"
+        (click)="runTest()"
+        i18n="@@server.runTest"
+      >
+        Run test
+      </button>
+      @if (testing()) {
+        <p class="muted test-busy" role="status" i18n="@@server.testing">Testing...</p>
+      }
+      @if (testError()) {
+        <app-state kind="error">{{ testError() }}</app-state>
+      }
+      @if (result(); as r) {
+        <table class="table steps">
+          <caption class="visually-hidden" i18n="@@server.stepsCaption">
+            Steps of the connection test
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@server.colStep">Step</th>
+              <th scope="col" i18n="@@server.colResult">Result</th>
+              <th scope="col" i18n="@@server.colMessage">What was found</th>
+              <th scope="col" i18n="@@server.colDuration">Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (step of r.steps; track step.name) {
+              <tr>
+                <th scope="row">
+                  <code>{{ stepLabel(step.name) }}</code>
+                </th>
+                <td
+                  [class.state-ok]="step.status === 'ok'"
+                  [class.state-danger]="step.status === 'failed'"
+                  [class.state-neutral]="step.status === 'skipped'"
+                >
+                  {{ stepStatus(step.status) }}
+                </td>
+                <td class="wrap">{{ step.message }}</td>
+                <td class="muted c-time">{{ step.durationMs }} ms</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (r.ok) {
+          <app-state kind="success" i18n="@@server.testOk"
+            >The server answered and lists {{ r.toolCount }} tools.</app-state
+          >
+        } @else {
+          <app-state kind="error">{{ r.failure }}</app-state>
+        }
+      }
+    </section>
+
+    <section class="editor" aria-labelledby="tools-title">
+      <h2 id="tools-title" i18n="@@server.toolsTitle">Tool classes</h2>
+      <p class="lead" i18n="@@server.toolsLead">
+        The hub proposes a class from the MCP annotations of each tool. What you set here wins over
+        later annotation changes. A tool shows up after the server listed it through the hub, for
+        example in a test.
+      </p>
+      @if (pendingCount() > 0) {
+        <app-state kind="warning" i18n="@@server.pending"
+          >Tools that ask for a lower class than the one in force: {{ pendingCount() }}. Accept the
+          proposal or keep the class.</app-state
+        >
+      }
+      @if (toolError()) {
+        <app-state kind="error">{{ toolError() }}</app-state>
+      }
+      @if (tools().length === 0) {
+        <p class="muted" i18n="@@server.noTools">No tools yet.</p>
+      } @else {
+        <table class="table top stack">
+          <caption class="visually-hidden" i18n="@@server.toolsCaption">
+            Tool classes
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" i18n="@@server.colTool">Tool</th>
+              <th scope="col" i18n="@@server.colAnnotations">Annotations</th>
+              <th scope="col" i18n="@@server.colProposed">Proposed</th>
+              <th scope="col" i18n="@@server.colClass">Class</th>
+              <th scope="col">
+                <span class="visually-hidden" i18n="@@server.colActions">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tool of tools(); track tool.name) {
+              <tr>
+                <th scope="row">
+                  <code class="tool-name">{{ tool.name }}</code>
+                  @if (tool.description) {
+                    <span class="sub clamp">{{ tool.description }}</span>
+                  }
+                </th>
+                <td
+                  class="muted"
+                  data-label="Annotations"
+                  i18n-data-label="@@server.colAnnotations"
+                >
+                  @if (annotations(tool); as text) {
+                    <code>{{ text }}</code>
+                  } @else {
+                    &mdash;
+                  }
+                </td>
+                <td data-label="Proposed" i18n-data-label="@@server.colProposed">
+                  <span>
+                    <span [class.state-danger]="tool.proposedClass === 'destructive'">{{
+                      classLabel(tool.proposedClass)
+                    }}</span>
+                    @if (tool.pending) {
+                      <span class="block"
+                        ><span class="tag tag-warn" i18n="@@server.waits">Waits for you</span></span
+                      >
+                    }
+                  </span>
+                </td>
+                <td data-label="Class" i18n-data-label="@@server.colClass">
+                  <span>
+                    <select
+                      class="select-inline"
+                      [value]="tool.class"
+                      [disabled]="busyTool() === tool.name"
+                      [attr.aria-label]="tool.name"
+                      [title]="classHint(tool.class)"
+                      (change)="setClass(tool, $any($event.target))"
+                    >
+                      @for (c of classes; track c) {
+                        <option [value]="c" [selected]="c === tool.class">
+                          {{ classLabel(c) }}
+                        </option>
+                      }
+                    </select>
+                    @if (tool.overridden) {
+                      <span class="block hint" i18n="@@server.overridden">set by admin</span>
+                    }
+                  </span>
+                </td>
+                <td class="c-actions">
+                  @if (tool.pending) {
+                    <button
+                      mat-flat-button
+                      type="button"
+                      class="quiet"
+                      [disabled]="busyTool() === tool.name"
+                      (click)="keepClass(tool)"
+                      i18n="@@server.keepClass"
+                    >
+                      Keep class
+                    </button>
+                  }
+                  @if (tool.overridden || tool.pending) {
+                    <button
+                      mat-flat-button
+                      type="button"
+                      class="quiet"
+                      [disabled]="busyTool() === tool.name"
+                      (click)="useProposal(tool)"
+                      i18n="@@server.useProposal"
+                    >
+                      Use proposal
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+  }
+}

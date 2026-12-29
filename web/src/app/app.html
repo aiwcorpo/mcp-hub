@@ -1,0 +1,73 @@
+<button type="button" class="skip-link" (click)="focusMain()" i18n="@@shell.skip">
+  Skip to content
+</button>
+
+@if (signedIn()) {
+  <header class="shell-head">
+    <div class="bar">
+      <a class="brand" routerLink="/servers">{{ appName }}</a>
+      <div class="user">
+        <span class="who"
+          ><span class="visually-hidden" i18n="@@shell.signedInAs">Signed in as </span
+          >{{ store.user()?.name || store.user()?.username }}</span
+        >
+        @if (store.isAdmin()) {
+          <span class="tag tag-neutral" i18n="@@shell.admin">administrator</span>
+        }
+        <app-locale-switch />
+        <app-theme-switch />
+        <form method="post" action="/auth/logout">
+          <input type="hidden" name="csrf" [value]="store.csrfToken()" />
+          <button mat-button type="submit" class="head-button" i18n="@@shell.signOut">
+            Sign out
+          </button>
+        </form>
+      </div>
+    </div>
+    <nav class="tabs" i18n-aria-label="@@shell.navLabel" aria-label="Main navigation">
+      <a
+        routerLink="/servers"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        i18n="@@nav.servers"
+        >MCP servers</a
+      >
+      <a
+        routerLink="/connections"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        i18n="@@nav.connections"
+        >My connections</a
+      >
+      <a
+        routerLink="/setup"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        i18n="@@nav.setup"
+        >Endpoint and clients</a
+      >
+      @if (store.isAdmin()) {
+        <a
+          routerLink="/calls"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          i18n="@@nav.calls"
+          >Call log</a
+        >
+      }
+    </nav>
+  </header>
+}
+
+<main id="main" tabindex="-1" class="main">
+  @if (signedIn() && store.session()?.allowPlainHttpUpstream) {
+    <app-state kind="warning" class="test-mode">
+      <strong i18n="@@shell.testModeTitle">Test mode.</strong>&ngsp;<ng-container
+        i18n="@@shell.testModeText"
+        >This hub accepts http servers and servers without credentials. Do not use it for production
+        data.</ng-container
+      >
+    </app-state>
+  }
+  <router-outlet />
+</main>

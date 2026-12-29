@@ -1,0 +1,171 @@
+<h1 class="visually-hidden" i18n="@@connections.title">My connections</h1>
+
+@if (outcome(); as o) {
+  <app-state class="outcome" [kind]="o.kind">{{ o.text }}</app-state>
+}
+
+@if (loading()) {
+  <app-loading />
+} @else if (loadError()) {
+  <app-load-error [message]="loadError()" (retry)="load()" />
+} @else if (servers().length) {
+  <p class="lead" i18n="@@connections.lead">
+    Accounts the hub uses on your behalf when you call a server through an AI client. Tokens are
+    kept in the vault and are never shown again.
+  </p>
+  <table class="table stack">
+    <caption class="visually-hidden" i18n="@@connections.caption">
+      My connections
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col" i18n="@@connections.colServer">Server</th>
+        <th scope="col" i18n="@@connections.colType">Type</th>
+        <th scope="col" i18n="@@connections.colState">Status</th>
+        <th scope="col" i18n="@@connections.colStored">Stored</th>
+        <th scope="col">
+          <span class="visually-hidden" i18n="@@connections.colActions">Actions</span>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (server of servers(); track server.id) {
+        <tr [class.focus]="server.id === id()">
+          <th scope="row">
+            <a class="plain" [routerLink]="['/servers', server.id]">{{ server.displayName }}</a>
+          </th>
+          <td class="muted" data-label="Type" i18n-data-label="@@connections.colType">
+            {{ credentialLabel(server.credentialKind) }}
+          </td>
+          <td data-label="Status" i18n-data-label="@@connections.colState">
+            @if (server.connected) {
+              <span class="state-ok" i18n="@@connections.connected">Connected</span>
+            } @else {
+              <span class="state-warn" i18n="@@connections.notConnected">Not connected</span>
+            }
+          </td>
+          <td class="muted" data-label="Stored" i18n-data-label="@@connections.colStored">
+            @if (server.connected && updated()[server.id]) {
+              {{ updated()[server.id] | date: 'dd.MM.yyyy HH:mm' }}
+            } @else {
+              &mdash;
+            }
+          </td>
+          <td class="c-actions">
+            @if (server.credentialKind === 'pat') {
+              <button
+                mat-flat-button
+                type="button"
+                [class.quiet]="server.connected"
+                [disabled]="busy() === server.id"
+                [attr.aria-expanded]="editing() === server.id"
+                (click)="openForm(server)"
+              >
+                @if (server.connected) {
+                  <ng-container i18n="@@connections.replaceToken">Replace token</ng-container>
+                } @else {
+                  <ng-container i18n="@@connections.pasteToken">Paste token</ng-container>
+                }
+                <span class="visually-hidden"> ({{ server.displayName }})</span>
+              </button>
+              @if (server.connected) {
+                <button
+                  mat-flat-button
+                  type="button"
+                  class="quiet"
+                  [disabled]="busy() === server.id"
+                  (click)="disconnect(server)"
+                >
+                  <ng-container i18n="@@connections.remove">Remove</ng-container
+                  ><span class="visually-hidden"> ({{ server.displayName }})</span>
+                </button>
+              }
+            } @else {
+              <button
+                mat-flat-button
+                type="button"
+                [class.quiet]="server.connected"
+                [disabled]="busy() === server.id"
+                (click)="connect(server)"
+              >
+                @if (server.connected) {
+                  <ng-container i18n="@@connections.reconnect">Reconnect</ng-container>
+                } @else {
+                  <ng-container i18n="@@connections.connect">Connect</ng-container>
+                }
+                <span class="visually-hidden"> ({{ server.displayName }})</span>
+              </button>
+              @if (server.connected) {
+                <button
+                  mat-flat-button
+                  type="button"
+                  class="quiet"
+                  [disabled]="busy() === server.id"
+                  (click)="disconnect(server)"
+                >
+                  <ng-container i18n="@@connections.disconnect">Disconnect</ng-container
+                  ><span class="visually-hidden"> ({{ server.displayName }})</span>
+                </button>
+              }
+            }
+          </td>
+        </tr>
+        @if (editing() === server.id) {
+          <tr class="form-row">
+            <td colspan="5">
+              <form class="token-form" (submit)="$event.preventDefault(); savePat(server)">
+                <div class="field">
+                  <label [for]="'token-' + server.id" i18n="@@connections.tokenLabel"
+                    >Personal access token for {{ server.displayName }}</label
+                  >
+                  <input
+                    type="password"
+                    autocomplete="new-password"
+                    [id]="'token-' + server.id"
+                    [name]="'token-' + server.id"
+                    [value]="tokens()[server.id] ?? ''"
+                    [attr.aria-invalid]="formError() ? 'true' : null"
+                    (input)="setToken(server.id, $any($event.target).value)"
+                  />
+                  @if (formError()) {
+                    <p class="problem">{{ formError() }}</p>
+                  } @else {
+                    <p class="hint" i18n="@@connections.tokenHint">
+                      Create the token in the system behind the server. The hub stores it in the
+                      vault and sends it only to this server.
+                    </p>
+                  }
+                </div>
+                <div class="actions">
+                  <button
+                    mat-flat-button
+                    type="submit"
+                    [disabled]="busy() === server.id"
+                    i18n="@@connections.saveToken"
+                  >
+                    Save token
+                  </button>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="editing.set('')"
+                    i18n="@@connections.cancel"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+} @else {
+  <section class="empty">
+    <h2 i18n="@@connections.emptyTitle">You have no connections to make</h2>
+    <p class="muted" i18n="@@connections.emptyText">
+      None of your servers needs a personal token or consent.
+    </p>
+  </section>
+}

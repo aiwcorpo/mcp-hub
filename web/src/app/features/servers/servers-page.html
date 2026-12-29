@@ -1,0 +1,111 @@
+<h1 class="visually-hidden" i18n="@@servers.title">MCP servers</h1>
+
+@if (loading()) {
+  <app-loading />
+} @else if (error()) {
+  <app-load-error [message]="error()" (retry)="load()" />
+} @else {
+  @if (store.isAdmin()) {
+    <div class="toolbar">
+      <a mat-flat-button routerLink="/servers/new" i18n="@@servers.add">Add server</a>
+    </div>
+  }
+  @if (servers().length) {
+    <table class="table top stack">
+      <caption class="visually-hidden" i18n="@@servers.caption">
+        MCP servers
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@servers.colServer">Server</th>
+          <th scope="col" i18n="@@servers.colAddress">Address</th>
+          <th scope="col" i18n="@@servers.colCredential">Credential</th>
+          <th scope="col" class="nowrap" i18n="@@servers.colRole">Your role</th>
+          <th scope="col" class="nowrap" i18n="@@servers.colAccount">Your account</th>
+          <th scope="col">
+            <span class="visually-hidden" i18n="@@servers.colActions">Actions</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (server of servers(); track server.id) {
+          <tr>
+            <th scope="row">
+              {{ server.displayName }}
+              <code class="sub">{{ server.id }}</code>
+            </th>
+            <td data-label="Address" i18n-data-label="@@servers.colAddress">
+              <span>
+                <!-- One line: whitespace around the parts would show as spaces inside the URL. -->
+                <!-- prettier-ignore -->
+                <code class="url">@for (part of urlSegments(server.url); track $index) {@if (!$first) {<wbr />}{{ part }}}</code>
+                @if (isPlainHttp(server)) {
+                  <span class="block"
+                    ><span class="tag tag-danger" i18n="@@servers.plainHttp">Plain HTTP</span></span
+                  >
+                }
+              </span>
+            </td>
+            <td data-label="Credential" i18n-data-label="@@servers.colCredential">
+              <span>
+                {{ credentialLabel(server.credentialKind) }}
+                @if (server.intermediary) {
+                  <span class="sub muted" i18n="@@servers.viaIntermediary"
+                    >via an intermediary</span
+                  >
+                }
+              </span>
+            </td>
+            <td class="nowrap" data-label="Your role" i18n-data-label="@@servers.colRole">
+              <span [class.state-neutral]="server.role === 'none'">{{
+                roleLabel(server.role)
+              }}</span>
+            </td>
+            <td class="nowrap" data-label="Your account" i18n-data-label="@@servers.colAccount">
+              @if (server.credentialKind === 'none') {
+                <span class="state-neutral" i18n="@@servers.notNeeded">Not needed</span>
+              } @else if (server.connected) {
+                <span class="state-ok" i18n="@@servers.connected">Connected</span>
+              } @else {
+                <span class="state-warn" i18n="@@servers.notConnected">Not connected</span>
+              }
+            </td>
+            <td class="c-actions">
+              @if (server.credentialKind !== 'none' && !server.connected) {
+                <a mat-flat-button [routerLink]="['/connections', server.id]"
+                  ><ng-container i18n="@@servers.connect">Connect</ng-container
+                  ><span class="visually-hidden"> ({{ server.displayName }})</span></a
+                >
+              }
+              <a mat-flat-button class="quiet" [routerLink]="['/servers', server.id]"
+                ><ng-container i18n="@@servers.details">Details</ng-container
+                ><span class="visually-hidden"> ({{ server.displayName }})</span></a
+              >
+              @if (store.isAdmin()) {
+                <a mat-flat-button class="quiet" [routerLink]="['/servers', server.id, 'edit']"
+                  ><ng-container i18n="@@servers.edit">Edit</ng-container
+                  ><span class="visually-hidden"> ({{ server.displayName }})</span></a
+                >
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else if (store.isAdmin()) {
+    <section class="empty">
+      <h2 i18n="@@servers.emptyAdminTitle">No server is registered yet</h2>
+      <p class="muted" i18n="@@servers.emptyAdminText">
+        Add the first one by the address of its Streamable HTTP endpoint.
+      </p>
+    </section>
+  } @else {
+    <section class="empty">
+      <h2 i18n="@@servers.emptyTitle">You do not have access to any MCP server yet</h2>
+      <p class="muted" i18n="@@servers.emptyText">
+        Access comes from groups in your identity provider. Ask an administrator which group you
+        need.
+      </p>
+    </section>
+  }
+}

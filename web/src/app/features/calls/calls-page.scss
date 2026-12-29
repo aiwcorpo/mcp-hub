@@ -1,0 +1,108 @@
+/* Same row anatomy as the audit log of the earlier portal: a chevron opens the request details under the row. */
+
+.c-toggle {
+  width: 32px;
+  padding-inline: 0 4px;
+}
+
+.toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pm-radius);
+  background: transparent;
+  color: var(--pm-muted);
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--pm-text);
+}
+
+.toggle svg {
+  transition: transform 120ms;
+  transform: rotate(-90deg);
+}
+
+.toggle svg.open {
+  transform: none;
+}
+
+.details td {
+  padding-block: 4px 14px;
+}
+
+.facts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  dt {
+    color: var(--pm-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  code {
+    font-size: 12.5px;
+  }
+}
+
+/* Inside a table cell the key column only needs to fit short JSON keys. */
+.facts.compact {
+  gap: 2px;
+  font-size: 13px;
+
+  div {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  dd {
+    overflow-wrap: break-word;
+  }
+}
+
+@media (max-width: 719px) {
+  .logs tbody {
+    display: block;
+  }
+
+  .logs tr:not(.details) {
+    position: relative;
+  }
+
+  .logs td.c-toggle {
+    position: absolute;
+    top: 6px;
+    right: 0;
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+
+  .logs .details td:first-child {
+    display: none;
+  }
+
+  .logs .details td {
+    display: block;
+  }
+
+  .facts div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}

@@ -1,0 +1,57 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - errcheck
+    - ineffassign
+    - unused
+    - gosec
+  settings:
+    errcheck:
+      exclude-functions:
+        # Cleanup on paths that already return another error, or a Close
+        # whose failure the caller cannot act on.
+        - (io.Closer).Close
+        - (net.Conn).Close
+        - (github.com/jackc/pgx/v5.Tx).Rollback
+        - (*database/sql.DB).Close
+        - (*os.File).Close
+        - os.Remove
+        - (*github.com/modelcontextprotocol/go-sdk/mcp.ClientSession).Close
+  exclusions:
+    rules:
+      # Test fixtures: throwaway files, fake credentials and self-signed
+      # servers; unchecked Close on httptest objects.
+      - path: _test\.go
+        linters: [gosec, errcheck, staticcheck, unused]
+      - path: internal/store/storetest/
+        linters: [gosec]
+      # The stub-driven live scenarios talk to the dev stack's self-signed certificate.
+      - path: ^e2e/
+        linters: [gosec]
+      # File names, column lists and type labels that contain the word secret or credential, not credentials.
+      - path: internal/(store/postgres|bootstrap/bootstrap|upstream/client)\.go
+        text: G101
+        linters: [gosec]
+      # Best-effort cleanup (temp file close, response body close) after the real error is already handled.
+      - path: internal/(bootstrap/bootstrap|upstream/client)\.go
+        text: G104
+        linters: [gosec]
+      # Secrets directory is execute-only for others and the files are group
+      # readable on purpose, so other containers can read them by name through
+      # a shared volume (see the comment in bootstrap.Run).
+      - path: internal/bootstrap/bootstrap\.go
+        text: "G30[12]"
+        linters: [gosec]
+      # Paths come from operator configuration (password file, token file), not from request input.
+      - path: internal/(login/login|vault/vault)\.go
+        text: G304
+        linters: [gosec]
+      # next goes through safeNext, which accepts only same-site absolute paths.
+      - path: internal/login/login\.go
+        text: G710
+        linters: [gosec]

@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+First public version, planned as 0.1.0. It contains:
+
+### Added
+
+- A gateway between AI clients and MCP servers: `/mcp/<server>` relays Streamable HTTP with SSE passthrough, a 4 MiB
+  request limit and no JSON-RPC batches; `/mcp` aggregates the servers a caller may see, with tools named
+  `<server>__<tool>`.
+- Access by IdP groups only: `mcp-<server>-read`, `-write`, `-destructive` and `mcp-admin`, with a configurable prefix and
+  groups claim. AI clients present an IdP access token (issuer, audience, signature, expiry); the token is never
+  forwarded to a server. RFC 9728 protected resource metadata for client discovery.
+- Tool classes proposed from MCP annotations (read, write, destructive) and decided by an administrator; `tools/list` is
+  filtered and `tools/call` is checked again.
+- Credentials to the systems behind servers, stored in OpenBao: personal access tokens, user OAuth (authorization code
+  with PKCE, discovery from RFC 9728 and RFC 8414 metadata or manual endpoints, refresh) and an intermediary with client
+  credentials, alone or combined with a user credential.
+- Outbound address control that resolves a host once, checks the address and dials it, with `MCP_HUB_UPSTREAM_ALLOW` and
+  `MCP_HUB_EXTRA_CA_FILE` for private networks and private CAs.
+- Step by step connection test of a server (DNS, TLS, intermediary token, `initialize`, `tools/list`).
+- REST API described in `api/openapi.yaml`, call log and admin log in Postgres and as JSON lines on stdout, with
+  retention.
+- Angular portal, in English and Polish with light and dark theme, embedded in the Go binary: sign in, servers, add and test,
+  tool classes, my connections, call log.
+- OIDC login of the portal with a server-side session and CSRF protection; a bootstrap admin that works only until an IdP
+  is configured.
+- Compose stack with `app`, Postgres 18, OpenBao 2.7 (static seal, Raft, self-initialization) and a one-shot `init` that
+  generates the secrets and a self-signed certificate; the profile `idp` adds Keycloak under `/auth` with an importable
+  realm.
+- Offline bundle (`offline/build.sh`) with `docker save` images, checksums and `load-images.sh`; backup and restore scripts
+  for Postgres, the OpenBao snapshot and the `secrets` volume; `scripts/bao-policy.sh` for policy changes on upgrade.
+- Development stack (`make up`, `make e2e`) with a sample MCP server and an intermediary stub; an OAuth stub for tests.
+- Project documents: Apache-2.0 license, DCO sign-off, security policy, code of conduct.
+
+[Unreleased]: https://github.com/aiwcorpo/mcp-hub/commits/main
+[0.1.0]: https://github.com/aiwcorpo/mcp-hub/releases/tag/v0.1.0

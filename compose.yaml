@@ -1,0 +1,206 @@
+name: mcp-hub
+
+services:
+  init:
+    image: ghcr.io/aiwcorpo/mcp-hub:${MCP_HUB_VERSION:-dev}
+    pull_policy: ${PULL_POLICY:-missing}
+    command: ["init"]
+    user: "0:0"
+    environment:
+      MCP_HUB_SECRETS_DIR: /secrets
+      MCP_HUB_INIT_GID: "10001"
+      MCP_HUB_INIT_TLS_HOSTS: ${MCP_HUB_TLS_HOSTS:-}
+      MCP_HUB_PUBLIC_URL: ${MCP_HUB_PUBLIC_URL:-}
+    volumes:
+      - secrets:/secrets
+    networks: [internal]
+    restart: "no"
+
+  postgres:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    pull_policy: ${PULL_POLICY:-missing}
+    environment:
+      POSTGRES_USER: mcp_hub
+      POSTGRES_DB: mcp_hub
+      POSTGRES_PASSWORD_FILE: /secrets/postgres-password
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - secrets:/secrets:ro
+    networks: [internal]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mcp_hub -d mcp_hub"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  openbao:
+    image: openbao/openbao:2.7.2@sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f
+    pull_policy: ${PULL_POLICY:-missing}
+    entrypoint: ["bao"]
+    command: ["server", "-config=/openbao/config/openbao.hcl"]
+    group_add: ["10003", "10004"]
+    environment:
+      BAO_ADDR: http://127.0.0.1:8200
+    volumes:
+      - bao-data:/openbao/file
+      - secrets:/openbao/secrets:ro
+      - ./deploy/openbao/openbao.hcl:/openbao/config/openbao.hcl:ro
+      - ./deploy/openbao/policies:/openbao/policies:ro
+    networks: [internal]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bao", "status"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    image: ghcr.io/aiwcorpo/mcp-hub:${MCP_HUB_VERSION:-dev}
+    pull_policy: ${PULL_POLICY:-missing}
+    build:
+      context: .
+      target: mcp-hub
+      args:
+        VERSION: ${MCP_HUB_VERSION:-dev}
+    command: ["serve"]
+    group_add: ["10002", "10004"]
+    stop_grace_period: 30s
+    environment:
+      MCP_HUB_TLS_CERT: /secrets/tls.crt
+      MCP_HUB_TLS_KEY: /secrets/tls.key
+      MCP_HUB_PUBLIC_URL: ${MCP_HUB_PUBLIC_URL:-}
+      MCP_HUB_LOG_LEVEL: ${MCP_HUB_LOG_LEVEL:-info}
+      MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM: ${MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM:-false}
+      MCP_HUB_UPSTREAM_ALLOW: ${MCP_HUB_UPSTREAM_ALLOW:-}
+      MCP_HUB_EXTRA_CA_FILE: ${MCP_HUB_EXTRA_CA_FILE:-}
+      MCP_HUB_LOG_RETENTION_DAYS: ${MCP_HUB_LOG_RETENTION_DAYS:-90}
+      MCP_HUB_DATABASE_URL: postgres://mcp_hub@postgres:5432/mcp_hub
+      MCP_HUB_DATABASE_PASSWORD_FILE: /secrets/postgres-password
+      MCP_HUB_BAO_ADDR: http://openbao:8200
+      MCP_HUB_BAO_ROLE_ID_FILE: /secrets/bao-app-role-id
+      MCP_HUB_BAO_SECRET_ID_FILE: /secrets/bao-app-secret-id
+      MCP_HUB_BOOTSTRAP_ADMIN_PASSWORD_FILE: /secrets/bootstrap-admin-password
+      MCP_HUB_OIDC_ISSUER: ${MCP_HUB_OIDC_ISSUER:-}
+      MCP_HUB_OIDC_CLIENT_ID: ${MCP_HUB_OIDC_CLIENT_ID:-}
+      MCP_HUB_OIDC_CLIENT_SECRET: ${MCP_HUB_OIDC_CLIENT_SECRET:-}
+      MCP_HUB_OIDC_AUDIENCE: ${MCP_HUB_OIDC_AUDIENCE:-}
+      MCP_HUB_OIDC_DISCOVERY_URL: ${MCP_HUB_OIDC_DISCOVERY_URL:-}
+      MCP_HUB_IDP_PROXY_URL: ${MCP_HUB_IDP_PROXY_URL:-}
+      MCP_HUB_GROUPS_CLAIM: ${MCP_HUB_GROUPS_CLAIM:-groups}
+      MCP_HUB_GROUP_PREFIX: ${MCP_HUB_GROUP_PREFIX:-mcp-}
+    ports:
+      - "${MCP_HUB_BIND:-0.0.0.0}:${MCP_HUB_PORT:-8443}:8443"
+    volumes:
+      - secrets:/secrets:ro
+    networks: [internal, default]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      openbao:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-check-certificate", "-q", "-O", "/dev/null", "https://127.0.0.1:8443/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: unless-stopped
+
+  keycloak-schema:
+    profiles: [idp]
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    pull_policy: ${PULL_POLICY:-missing}
+    entrypoint: ["/bin/sh", "-c"]
+    # Keycloak does not create its schema. It lives in the app database, next to
+    # the app tables, which Keycloak never touches.
+    command:
+      - >-
+        PGPASSWORD="$$(cat /secrets/postgres-password)"
+        psql -h postgres -U mcp_hub -d mcp_hub -v ON_ERROR_STOP=1
+        -c "CREATE SCHEMA IF NOT EXISTS keycloak"
+    volumes:
+      - secrets:/secrets:ro
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  keycloak:
+    profiles: [idp]
+    image: quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332
+    pull_policy: ${PULL_POLICY:-missing}
+    entrypoint: ["/bin/bash", "-c"]
+    # The database password and the password of the temporary master admin come
+    # from the secrets volume; Keycloak has no *_FILE variables of its own.
+    # MCP_HUB_EXTRA_CA_FILE, the CA bundle of the app, is also trusted for LDAPS
+    # and for brokered identity providers, in addition to the default roots.
+    command:
+      - >-
+        [ -n "$$MCP_HUB_PUBLIC_URL" ] || { echo "keycloak: set MCP_HUB_PUBLIC_URL in .env" >&2; exit 1; };
+        [ -n "$$MCP_HUB_OIDC_CLIENT_SECRET" ] || { echo "keycloak: set MCP_HUB_OIDC_CLIENT_SECRET in .env, the client secret of the portal" >&2; exit 1; };
+        export KC_DB_PASSWORD="$$(cat /secrets/postgres-password)"
+        KC_BOOTSTRAP_ADMIN_USERNAME=admin
+        KC_BOOTSTRAP_ADMIN_PASSWORD="$$(cat /secrets/bootstrap-admin-password)";
+        if [ -n "$$MCP_HUB_EXTRA_CA_FILE" ]; then export KC_TRUSTSTORE_PATHS="$$MCP_HUB_EXTRA_CA_FILE"; fi;
+        exec /opt/keycloak/bin/kc.sh start
+        --http-enabled=true
+        --http-relative-path=/auth
+        --proxy-headers=xforwarded
+        --hostname="$$MCP_HUB_PUBLIC_URL/auth"
+        --hostname-backchannel-dynamic=true
+        --health-enabled=true
+        --db=postgres
+        --db-url=jdbc:postgresql://postgres:5432/mcp_hub
+        --db-username=mcp_hub
+        --db-schema=keycloak
+        --import-realm
+    group_add: ["10002"]
+    environment:
+      MCP_HUB_PUBLIC_URL: ${MCP_HUB_PUBLIC_URL:-}
+      MCP_HUB_KEYCLOAK_REALM: ${MCP_HUB_KEYCLOAK_REALM:-mcp-hub}
+      MCP_HUB_EXTRA_CA_FILE: ${MCP_HUB_EXTRA_CA_FILE:-}
+      MCP_HUB_OIDC_CLIENT_ID: ${MCP_HUB_OIDC_CLIENT_ID:-mcp-hub-portal}
+      MCP_HUB_OIDC_CLIENT_SECRET: ${MCP_HUB_OIDC_CLIENT_SECRET:-}
+    volumes:
+      - secrets:/secrets:ro
+      - ./deploy/keycloak/mcp-hub-realm.json:/opt/keycloak/data/import/${MCP_HUB_KEYCLOAK_REALM:-mcp-hub}-realm.json:ro
+    # default: outbound to the directory (LDAP) and to brokered identity providers.
+    # No port is published; browsers reach Keycloak only through the app.
+    networks: [internal, default]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      keycloak-schema:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /auth/health/ready HTTP/1.0\r\n\r\n' >&3 &&
+          grep -q '"status": "UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+    restart: unless-stopped
+
+networks:
+  internal:
+    internal: true
+
+volumes:
+  secrets:
+  pgdata:
+  bao-data:

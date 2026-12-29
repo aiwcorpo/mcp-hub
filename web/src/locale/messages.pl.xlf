@@ -1,0 +1,2437 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
+  <file id="ngi18n" original="ng.template">
+    <unit id="shell.skip">
+      <notes>
+        <note category="location">src/app/app.html:2,5</note>
+      </notes>
+      <segment>
+        <source> Skip to content
+</source>
+        <target> Przejdź do treści
+</target>
+      </segment>
+    </unit>
+    <unit id="shell.signedInAs">
+      <notes>
+        <note category="location">src/app/app.html:11,12</note>
+      </notes>
+      <segment>
+        <source>Signed in as </source>
+        <target>Zalogowano jako </target>
+      </segment>
+    </unit>
+    <unit id="shell.admin">
+      <notes>
+        <note category="location">src/app/app.html:15,17</note>
+      </notes>
+      <segment>
+        <source>administrator</source>
+        <target>administrator</target>
+      </segment>
+    </unit>
+    <unit id="shell.signOut">
+      <notes>
+        <note category="location">src/app/app.html:22,23</note>
+      </notes>
+      <segment>
+        <source> Sign out </source>
+        <target> Wyloguj </target>
+      </segment>
+    </unit>
+    <unit id="shell.navLabel">
+      <notes>
+        <note category="location">src/app/app.html:27,29</note>
+      </notes>
+      <segment>
+        <source>Main navigation</source>
+        <target>Nawigacja główna</target>
+      </segment>
+    </unit>
+    <unit id="nav.servers">
+      <notes>
+        <note category="location">src/app/app.html:33,36</note>
+      </notes>
+      <segment>
+        <source>MCP servers</source>
+        <target>Serwery MCP</target>
+      </segment>
+    </unit>
+    <unit id="nav.connections">
+      <notes>
+        <note category="location">src/app/app.html:40,43</note>
+      </notes>
+      <segment>
+        <source>My connections</source>
+        <target>Moje połączenia</target>
+      </segment>
+    </unit>
+    <unit id="nav.setup">
+      <notes>
+        <note category="location">src/app/app.html:47,49</note>
+      </notes>
+      <segment>
+        <source>Endpoint and clients</source>
+        <target>Adres i klienci</target>
+      </segment>
+    </unit>
+    <unit id="nav.calls">
+      <notes>
+        <note category="location">src/app/app.html:55,58</note>
+      </notes>
+      <segment>
+        <source>Call log</source>
+        <target>Dziennik wywołań</target>
+      </segment>
+    </unit>
+    <unit id="shell.testModeTitle">
+      <notes>
+        <note category="location">src/app/app.html:65,66</note>
+      </notes>
+      <segment>
+        <source>Test mode.</source>
+        <target>Tryb testowy.</target>
+      </segment>
+    </unit>
+    <unit id="shell.testModeText">
+      <notes>
+        <note category="location">src/app/app.html:67,70</note>
+      </notes>
+      <segment>
+        <source>This hub accepts http servers and servers without credentials. Do not use it for production data.</source>
+        <target>Ten hub przyjmuje serwery http i serwery bez poświadczeń. Nie używaj go do danych produkcyjnych.</target>
+      </segment>
+    </unit>
+    <unit id="route.login">
+      <notes>
+        <note category="location">src/app/app.routes.ts:12</note>
+      </notes>
+      <segment>
+        <source>Sign in</source>
+        <target>Logowanie</target>
+      </segment>
+    </unit>
+    <unit id="route.servers">
+      <notes>
+        <note category="location">src/app/app.routes.ts:21</note>
+      </notes>
+      <segment>
+        <source>MCP servers</source>
+        <target>Serwery MCP</target>
+      </segment>
+    </unit>
+    <unit id="route.addServer">
+      <notes>
+        <note category="location">src/app/app.routes.ts:27</note>
+      </notes>
+      <segment>
+        <source>Add server</source>
+        <target>Dodaj serwer</target>
+      </segment>
+    </unit>
+    <unit id="route.server">
+      <notes>
+        <note category="location">src/app/app.routes.ts:33</note>
+      </notes>
+      <segment>
+        <source>Server</source>
+        <target>Serwer</target>
+      </segment>
+    </unit>
+    <unit id="route.editServer">
+      <notes>
+        <note category="location">src/app/app.routes.ts:39</note>
+      </notes>
+      <segment>
+        <source>Edit server</source>
+        <target>Edycja serwera</target>
+      </segment>
+    </unit>
+    <unit id="route.connections">
+      <notes>
+        <note category="location">src/app/app.routes.ts:45</note>
+        <note category="location">src/app/app.routes.ts:51</note>
+      </notes>
+      <segment>
+        <source>My connections</source>
+        <target>Moje połączenia</target>
+      </segment>
+    </unit>
+    <unit id="route.setup">
+      <notes>
+        <note category="location">src/app/app.routes.ts:57</note>
+      </notes>
+      <segment>
+        <source>Endpoint and clients</source>
+        <target>Adres i klienci</target>
+      </segment>
+    </unit>
+    <unit id="route.calls">
+      <notes>
+        <note category="location">src/app/app.routes.ts:63</note>
+      </notes>
+      <segment>
+        <source>Call log</source>
+        <target>Dziennik wywołań</target>
+      </segment>
+    </unit>
+    <unit id="route.notFound">
+      <notes>
+        <note category="location">src/app/app.routes.ts:71</note>
+      </notes>
+      <segment>
+        <source>Not found</source>
+        <target>Nie znaleziono</target>
+      </segment>
+    </unit>
+    <unit id="error.network">
+      <notes>
+        <note category="location">src/app/core/api-error.ts:14</note>
+      </notes>
+      <segment>
+        <source>The hub does not answer. Check the connection and try again.</source>
+        <target>Hub nie odpowiada. Sprawdź połączenie i spróbuj ponownie.</target>
+      </segment>
+    </unit>
+    <unit id="error.status">
+      <notes>
+        <note category="location">src/app/core/api-error.ts:16</note>
+      </notes>
+      <segment>
+        <source>The request failed with status <ph id="0" equiv="status" disp="error.status"/>.</source>
+        <target>Żądanie nie powiodło się, status <ph id="0" equiv="status" disp="error.status"/>.</target>
+      </segment>
+    </unit>
+    <unit id="error.unknown">
+      <notes>
+        <note category="location">src/app/core/api-error.ts:18</note>
+      </notes>
+      <segment>
+        <source>Something went wrong.</source>
+        <target>Coś poszło nie tak.</target>
+      </segment>
+    </unit>
+    <unit id="class.read">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:8</note>
+      </notes>
+      <segment>
+        <source>Read</source>
+        <target>Odczyt</target>
+      </segment>
+    </unit>
+    <unit id="class.write">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:10</note>
+      </notes>
+      <segment>
+        <source>Write</source>
+        <target>Zapis</target>
+      </segment>
+    </unit>
+    <unit id="class.destructive">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:12</note>
+      </notes>
+      <segment>
+        <source>Destructive</source>
+        <target>Usuwanie</target>
+      </segment>
+    </unit>
+    <unit id="class.readHint">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:21</note>
+      </notes>
+      <segment>
+        <source>Only reads data.</source>
+        <target>Tylko odczytuje dane.</target>
+      </segment>
+    </unit>
+    <unit id="class.writeHint">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:23</note>
+      </notes>
+      <segment>
+        <source>Changes data but does not destroy it.</source>
+        <target>Zmienia dane, ale ich nie niszczy.</target>
+      </segment>
+    </unit>
+    <unit id="class.destructiveHint">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:25</note>
+      </notes>
+      <segment>
+        <source>Can delete or overwrite data, or says nothing about it.</source>
+        <target>Może usunąć lub nadpisać dane albo nic o tym nie mówi.</target>
+      </segment>
+    </unit>
+    <unit id="role.none">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:30</note>
+      </notes>
+      <segment>
+        <source>No access</source>
+        <target>Brak dostępu</target>
+      </segment>
+    </unit>
+    <unit id="credential.pat">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:36</note>
+      </notes>
+      <segment>
+        <source>Personal access token</source>
+        <target>Osobisty token dostępu</target>
+      </segment>
+    </unit>
+    <unit id="credential.none">
+      <notes>
+        <note category="location">src/app/core/tool-class.ts:40</note>
+      </notes>
+      <segment>
+        <source>None</source>
+        <target>Brak</target>
+      </segment>
+    </unit>
+    <unit id="calls.title">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:1,3</note>
+      </notes>
+      <segment>
+        <source>Call log</source>
+        <target>Dziennik wywołań</target>
+      </segment>
+    </unit>
+    <unit id="calls.tabsLabel">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:4,5</note>
+      </notes>
+      <segment>
+        <source>Logs</source>
+        <target>Dzienniki</target>
+      </segment>
+    </unit>
+    <unit id="calls.tabCalls">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:12,15</note>
+      </notes>
+      <segment>
+        <source> Tool calls </source>
+        <target> Wywołania narzędzi </target>
+      </segment>
+    </unit>
+    <unit id="calls.tabAdmin">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:22,26</note>
+      </notes>
+      <segment>
+        <source> Administrator changes </source>
+        <target> Zmiany administratorów </target>
+      </segment>
+    </unit>
+    <unit id="calls.serverLabel">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:32,33</note>
+      </notes>
+      <segment>
+        <source>Server</source>
+        <target>Serwer</target>
+      </segment>
+    </unit>
+    <unit id="calls.allServers">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:34,35</note>
+      </notes>
+      <segment>
+        <source>All servers</source>
+        <target>Wszystkie serwery</target>
+      </segment>
+    </unit>
+    <unit id="calls.userLabel">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:39,41</note>
+      </notes>
+      <segment>
+        <source>User (subject)</source>
+        <target>Użytkownik (subject)</target>
+      </segment>
+    </unit>
+    <unit id="calls.userPlaceholder">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:47,50</note>
+      </notes>
+      <segment>
+        <source>User (subject)</source>
+        <target>Użytkownik (subject)</target>
+      </segment>
+    </unit>
+    <unit id="calls.caption">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:55,57</note>
+      </notes>
+      <segment>
+        <source> Tool calls, newest first </source>
+        <target> Wywołania narzędzi, od najnowszych </target>
+      </segment>
+    </unit>
+    <unit id="calls.colDetails">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:60,62</note>
+      </notes>
+      <segment>
+        <source>Details</source>
+        <target>Szczegóły</target>
+      </segment>
+    </unit>
+    <unit id="calls.colTime">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:62,63</note>
+        <note category="location">src/app/features/calls/calls-page.html:96</note>
+        <note category="location">src/app/features/calls/calls-page.html:191,192</note>
+        <note category="location">src/app/features/calls/calls-page.html:201</note>
+      </notes>
+      <segment>
+        <source>Time</source>
+        <target>Czas</target>
+      </segment>
+    </unit>
+    <unit id="calls.colUser">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:63,64</note>
+        <note category="location">src/app/features/calls/calls-page.html:103</note>
+      </notes>
+      <segment>
+        <source>User</source>
+        <target>Użytkownik</target>
+      </segment>
+    </unit>
+    <unit id="calls.colServer">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:64,65</note>
+        <note category="location">src/app/features/calls/calls-page.html:107</note>
+      </notes>
+      <segment>
+        <source>Server</source>
+        <target>Serwer</target>
+      </segment>
+    </unit>
+    <unit id="calls.colTool">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:65,66</note>
+        <note category="location">src/app/features/calls/calls-page.html:110</note>
+      </notes>
+      <segment>
+        <source>Tool</source>
+        <target>Narzędzie</target>
+      </segment>
+    </unit>
+    <unit id="calls.colClass">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:66,67</note>
+        <note category="location">src/app/features/calls/calls-page.html:115</note>
+      </notes>
+      <segment>
+        <source>Class</source>
+        <target>Klasa</target>
+      </segment>
+    </unit>
+    <unit id="calls.colResult">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:67,68</note>
+        <note category="location">src/app/features/calls/calls-page.html:123</note>
+      </notes>
+      <segment>
+        <source>Result</source>
+        <target>Wynik</target>
+      </segment>
+    </unit>
+    <unit id="calls.colDuration">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:68,70</note>
+        <note category="location">src/app/features/calls/calls-page.html:128</note>
+      </notes>
+      <segment>
+        <source>Duration</source>
+        <target>Czas trwania</target>
+      </segment>
+    </unit>
+    <unit id="calls.subject">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:138,139</note>
+      </notes>
+      <segment>
+        <source>User (subject)</source>
+        <target>Użytkownik (subject)</target>
+      </segment>
+    </unit>
+    <unit id="calls.colRequest">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:144,146</note>
+      </notes>
+      <segment>
+        <source>Request ID</source>
+        <target>ID żądania</target>
+      </segment>
+    </unit>
+    <unit id="calls.colArgs">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:150,151</note>
+      </notes>
+      <segment>
+        <source>SHA-256 of arguments</source>
+        <target>SHA-256 argumentów</target>
+      </segment>
+    </unit>
+    <unit id="calls.more">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:171,172</note>
+        <note category="location">src/app/features/calls/calls-page.html:243,244</note>
+      </notes>
+      <segment>
+        <source> Show more </source>
+        <target> Pokaż więcej </target>
+      </segment>
+    </unit>
+    <unit id="calls.none">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:176,178</note>
+      </notes>
+      <segment>
+        <source>No calls match.</source>
+        <target>Żadne wywołanie nie pasuje.</target>
+      </segment>
+    </unit>
+    <unit id="calls.note">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:179,182</note>
+      </notes>
+      <segment>
+        <source> Every user&apos;s calls. Argument values are not stored, only their SHA-256. </source>
+        <target> Wywołania wszystkich użytkowników. Wartości argumentów nie są zapisywane, tylko ich SHA-256. </target>
+      </segment>
+    </unit>
+    <unit id="calls.adminCaption">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:187,189</note>
+      </notes>
+      <segment>
+        <source> Administrator changes, newest first </source>
+        <target> Zmiany administratorów, od najnowszych </target>
+      </segment>
+    </unit>
+    <unit id="calls.colActor">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:192,193</note>
+        <note category="location">src/app/features/calls/calls-page.html:204</note>
+      </notes>
+      <segment>
+        <source>Administrator</source>
+        <target>Administrator</target>
+      </segment>
+    </unit>
+    <unit id="calls.colAction">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:193,194</note>
+        <note category="location">src/app/features/calls/calls-page.html:207</note>
+      </notes>
+      <segment>
+        <source>Action</source>
+        <target>Działanie</target>
+      </segment>
+    </unit>
+    <unit id="calls.colTarget">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:194,195</note>
+        <note category="location">src/app/features/calls/calls-page.html:210</note>
+      </notes>
+      <segment>
+        <source>Target</source>
+        <target>Obiekt</target>
+      </segment>
+    </unit>
+    <unit id="calls.colDetail">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:195,197</note>
+        <note category="location">src/app/features/calls/calls-page.html:216</note>
+      </notes>
+      <segment>
+        <source>Detail</source>
+        <target>Szczegóły</target>
+      </segment>
+    </unit>
+    <unit id="calls.noChanges">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.html:248,251</note>
+      </notes>
+      <segment>
+        <source>No changes recorded.</source>
+        <target>Brak zapisanych zmian.</target>
+      </segment>
+    </unit>
+    <unit id="calls.showDetails">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:71</note>
+      </notes>
+      <segment>
+        <source>Show details</source>
+        <target>Pokaż szczegóły</target>
+      </segment>
+    </unit>
+    <unit id="calls.hideDetails">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:72</note>
+      </notes>
+      <segment>
+        <source>Hide details</source>
+        <target>Ukryj szczegóły</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusOk">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:176</note>
+      </notes>
+      <segment>
+        <source>Done</source>
+        <target>Wykonano</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusNotConnected">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:178</note>
+      </notes>
+      <segment>
+        <source>Account not connected</source>
+        <target>Konto niepołączone</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusRefresh">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:180</note>
+      </notes>
+      <segment>
+        <source>Token refresh failed</source>
+        <target>Odświeżenie tokenu nie powiodło się</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusIntermediary">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:182</note>
+      </notes>
+      <segment>
+        <source>Intermediary unavailable</source>
+        <target>Pośrednik niedostępny</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusDenied">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:184</note>
+      </notes>
+      <segment>
+        <source>Refused (no role)</source>
+        <target>Odmowa (brak roli)</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusRefused">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:186</note>
+      </notes>
+      <segment>
+        <source>Credentials refused by the server</source>
+        <target>Serwer odrzucił poświadczenia</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusUnavailable">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:188</note>
+      </notes>
+      <segment>
+        <source>Server unavailable</source>
+        <target>Serwer niedostępny</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusError">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:190</note>
+      </notes>
+      <segment>
+        <source>Error from the server</source>
+        <target>Błąd serwera</target>
+      </segment>
+    </unit>
+    <unit id="connections.title">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:1,4</note>
+      </notes>
+      <segment>
+        <source>My connections</source>
+        <target>Moje połączenia</target>
+      </segment>
+    </unit>
+    <unit id="connections.lead">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:13,16</note>
+      </notes>
+      <segment>
+        <source> Accounts the hub uses on your behalf when you call a server through an AI client. Tokens are kept in the vault and are never shown again. </source>
+        <target> Konta, których hub używa w Twoim imieniu, gdy wywołujesz serwer przez klienta AI. Tokeny są przechowywane w sejfie i nigdy nie są pokazywane ponownie. </target>
+      </segment>
+    </unit>
+    <unit id="connections.caption">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:18,21</note>
+      </notes>
+      <segment>
+        <source> My connections </source>
+        <target> Moje połączenia </target>
+      </segment>
+    </unit>
+    <unit id="connections.colServer">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:22,23</note>
+      </notes>
+      <segment>
+        <source>Server</source>
+        <target>Serwer</target>
+      </segment>
+    </unit>
+    <unit id="connections.colType">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:23,24</note>
+        <note category="location">src/app/features/connections/connections-page.html:37</note>
+      </notes>
+      <segment>
+        <source>Type</source>
+        <target>Rodzaj</target>
+      </segment>
+    </unit>
+    <unit id="connections.colState">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:24,25</note>
+        <note category="location">src/app/features/connections/connections-page.html:40</note>
+      </notes>
+      <segment>
+        <source>Status</source>
+        <target>Stan</target>
+      </segment>
+    </unit>
+    <unit id="connections.colStored">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:25,27</note>
+        <note category="location">src/app/features/connections/connections-page.html:47</note>
+      </notes>
+      <segment>
+        <source>Stored</source>
+        <target>Zapisano</target>
+      </segment>
+    </unit>
+    <unit id="connections.colActions">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:27,30</note>
+      </notes>
+      <segment>
+        <source>Actions</source>
+        <target>Działania</target>
+      </segment>
+    </unit>
+    <unit id="connections.connected">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:42,44</note>
+      </notes>
+      <segment>
+        <source>Connected</source>
+        <target>Połączono</target>
+      </segment>
+    </unit>
+    <unit id="connections.notConnected">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:44,47</note>
+      </notes>
+      <segment>
+        <source>Not connected</source>
+        <target>Niepołączone</target>
+      </segment>
+    </unit>
+    <unit id="connections.replaceToken">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:65,66</note>
+      </notes>
+      <segment>
+        <source>Replace token</source>
+        <target>Zmień token</target>
+      </segment>
+    </unit>
+    <unit id="connections.pasteToken">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:67,69</note>
+      </notes>
+      <segment>
+        <source>Paste token</source>
+        <target>Wklej token</target>
+      </segment>
+    </unit>
+    <unit id="connections.remove">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:79,80</note>
+      </notes>
+      <segment>
+        <source>Remove</source>
+        <target>Usuń</target>
+      </segment>
+    </unit>
+    <unit id="connections.reconnect">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:92,93</note>
+      </notes>
+      <segment>
+        <source>Reconnect</source>
+        <target>Połącz ponownie</target>
+      </segment>
+    </unit>
+    <unit id="connections.connect">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:94,96</note>
+      </notes>
+      <segment>
+        <source>Connect</source>
+        <target>Połącz</target>
+      </segment>
+    </unit>
+    <unit id="connections.disconnect">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:106,107</note>
+      </notes>
+      <segment>
+        <source>Disconnect</source>
+        <target>Rozłącz</target>
+      </segment>
+    </unit>
+    <unit id="connections.tokenLabel">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:119,120</note>
+      </notes>
+      <segment>
+        <source>Personal access token for <ph id="0" equiv="INTERPOLATION" disp="{{ server.displayName }}"/></source>
+        <target>Osobisty token dostępu do <ph id="0" equiv="INTERPOLATION" disp="{{ server.displayName }}"/></target>
+      </segment>
+    </unit>
+    <unit id="connections.tokenHint">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:134,135</note>
+      </notes>
+      <segment>
+        <source> Create the token in the system behind the server. The hub stores it in the vault and sends it only to this server. </source>
+        <target> Utwórz token w systemie za serwerem. Hub zapisuje go w sejfie i wysyła tylko do tego serwera. </target>
+      </segment>
+    </unit>
+    <unit id="connections.saveToken">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:146,147</note>
+      </notes>
+      <segment>
+        <source> Save token </source>
+        <target> Zapisz token </target>
+      </segment>
+    </unit>
+    <unit id="connections.cancel">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:154,155</note>
+      </notes>
+      <segment>
+        <source> Cancel </source>
+        <target> Anuluj </target>
+      </segment>
+    </unit>
+    <unit id="connections.emptyTitle">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:166,167</note>
+      </notes>
+      <segment>
+        <source>You have no connections to make</source>
+        <target>Nie masz połączeń do skonfigurowania</target>
+      </segment>
+    </unit>
+    <unit id="connections.emptyText">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.html:168,172</note>
+      </notes>
+      <segment>
+        <source> None of your servers needs a personal token or consent. </source>
+        <target> Żaden z Twoich serwerów nie wymaga osobistego tokenu ani zgody. </target>
+      </segment>
+    </unit>
+    <unit id="connections.oauthConnected">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.ts:33</note>
+      </notes>
+      <segment>
+        <source>The account is connected.</source>
+        <target>Konto jest połączone.</target>
+      </segment>
+    </unit>
+    <unit id="connections.oauthDenied">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.ts:38</note>
+      </notes>
+      <segment>
+        <source>The authorization server refused the request. Nothing was stored.</source>
+        <target>Serwer autoryzacji odrzucił żądanie. Nic nie zostało zapisane.</target>
+      </segment>
+    </unit>
+    <unit id="connections.oauthFailed">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.ts:43</note>
+      </notes>
+      <segment>
+        <source>The connection could not be completed. Try again, and tell an administrator if it repeats.</source>
+        <target>Nie udało się dokończyć połączenia. Spróbuj ponownie, a jeśli się powtórzy, powiadom administratora.</target>
+      </segment>
+    </unit>
+    <unit id="connections.pasteFirst">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.ts:129</note>
+      </notes>
+      <segment>
+        <source>Paste the token first.</source>
+        <target>Najpierw wklej token.</target>
+      </segment>
+    </unit>
+    <unit id="connections.patSaved">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.ts:138</note>
+      </notes>
+      <segment>
+        <source>The token for <ph id="0" equiv="name" disp="name"/> is stored in the vault.</source>
+        <target>Token do <ph id="0" equiv="name" disp="name"/> jest zapisany w sejfie.</target>
+      </segment>
+    </unit>
+    <unit id="connections.disconnected">
+      <notes>
+        <note category="location">src/app/features/connections/connections-page.ts:155</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> is disconnected.</source>
+        <target><ph id="0" equiv="name" disp="name"/>: rozłączono.</target>
+      </segment>
+    </unit>
+    <unit id="login.local">
+      <notes>
+        <note category="location">src/app/features/login/login-page.ts:18,20</note>
+      </notes>
+      <segment>
+        <source> No identity provider is configured yet. Sign in with the bootstrap administrator account. </source>
+        <target> Dostawca tożsamości nie jest jeszcze skonfigurowany. Zaloguj się kontem administratora startowego. </target>
+      </segment>
+    </unit>
+    <unit id="login.text">
+      <notes>
+        <note category="location">src/app/features/login/login-page.ts:22,24</note>
+      </notes>
+      <segment>
+        <source>Sign in with your company account.</source>
+        <target>Zaloguj się kontem firmowym.</target>
+      </segment>
+    </unit>
+    <unit id="login.button">
+      <notes>
+        <note category="location">src/app/features/login/login-page.ts:25,27</note>
+      </notes>
+      <segment>
+        <source>Continue</source>
+        <target>Dalej</target>
+      </segment>
+    </unit>
+    <unit id="login.loading">
+      <notes>
+        <note category="location">src/app/features/login/login-page.ts:28,30</note>
+      </notes>
+      <segment>
+        <source>Loading...</source>
+        <target>Wczytywanie...</target>
+      </segment>
+    </unit>
+    <unit id="notFound.title">
+      <notes>
+        <note category="location">src/app/features/login/not-found-page.ts:10,11</note>
+      </notes>
+      <segment>
+        <source>Page not found.</source>
+        <target>Nie znaleziono strony.</target>
+      </segment>
+    </unit>
+    <unit id="notFound.back">
+      <notes>
+        <note category="location">src/app/features/login/not-found-page.ts:11,14</note>
+      </notes>
+      <segment>
+        <source>Back to servers</source>
+        <target>Wróć do serwerów</target>
+      </segment>
+    </unit>
+    <unit id="form.editTitle">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:3,5</note>
+      </notes>
+      <segment>
+        <source>Edit server</source>
+        <target>Edycja serwera</target>
+      </segment>
+    </unit>
+    <unit id="form.addTitle">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:5,9</note>
+      </notes>
+      <segment>
+        <source>Add server</source>
+        <target>Dodaj serwer</target>
+      </segment>
+    </unit>
+    <unit id="form.lead">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:16,19</note>
+      </notes>
+      <segment>
+        <source> Any MCP server with a Streamable HTTP endpoint. After saving you get the group names to create and the connection test. </source>
+        <target> Dowolny serwer MCP z punktem końcowym Streamable HTTP. Po zapisaniu dostaniesz nazwy grup do utworzenia i test połączenia. </target>
+      </segment>
+    </unit>
+    <unit id="form.editHeading">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:22,23</note>
+      </notes>
+      <segment>
+        <source>Edit server</source>
+        <target>Edycja serwera</target>
+      </segment>
+    </unit>
+    <unit id="form.addHeading">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:25,27</note>
+      </notes>
+      <segment>
+        <source>Add server</source>
+        <target>Dodaj serwer</target>
+      </segment>
+    </unit>
+    <unit id="form.sectionServer">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:29,31</note>
+      </notes>
+      <segment>
+        <source>Server</source>
+        <target>Serwer</target>
+      </segment>
+    </unit>
+    <unit id="form.id">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:31,32</note>
+      </notes>
+      <segment>
+        <source>Identifier</source>
+        <target>Identyfikator</target>
+      </segment>
+    </unit>
+    <unit id="form.idHint">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:41,44</note>
+      </notes>
+      <segment>
+        <source> Fixed after creation: the group names in your identity provider are built from it, for example mcp-<ph id="0" equiv="INTERPOLATION" disp="{{ f.id || &apos;id&apos; }}"/>-read. </source>
+        <target> Nie zmienia się po utworzeniu: z niego powstają nazwy grup u dostawcy tożsamości, na przykład mcp-<ph id="0" equiv="INTERPOLATION" disp="{{ f.id || &apos;id&apos; }}"/>-read. </target>
+      </segment>
+    </unit>
+    <unit id="form.name">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:46,48</note>
+      </notes>
+      <segment>
+        <source>Name</source>
+        <target>Nazwa</target>
+      </segment>
+    </unit>
+    <unit id="form.url">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:56,57</note>
+      </notes>
+      <segment>
+        <source>Address of the MCP endpoint</source>
+        <target>Adres punktu końcowego MCP</target>
+      </segment>
+    </unit>
+    <unit id="form.urlHint">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:65,67</note>
+      </notes>
+      <segment>
+        <source> Streamable HTTP. Must be reachable from the hub. </source>
+        <target> Streamable HTTP. Musi być osiągalny z huba. </target>
+      </segment>
+    </unit>
+    <unit id="form.sectionCredential">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:69,70</note>
+      </notes>
+      <segment>
+        <source>Credentials of users</source>
+        <target>Poświadczenia użytkowników</target>
+      </segment>
+    </unit>
+    <unit id="form.credentialLegend">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:71,72</note>
+      </notes>
+      <segment>
+        <source>How each user signs in to the server</source>
+        <target>Jak każdy użytkownik loguje się do serwera</target>
+      </segment>
+    </unit>
+    <unit id="form.kindPat">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:74,76</note>
+      </notes>
+      <segment>
+        <source>Personal access token, pasted by each user</source>
+        <target>Osobisty token dostępu, wklejany przez każdego użytkownika</target>
+      </segment>
+    </unit>
+    <unit id="form.kindOauth">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:78,80</note>
+      </notes>
+      <segment>
+        <source>OAuth, each user consents once</source>
+        <target>OAuth, każdy użytkownik raz wyraża zgodę</target>
+      </segment>
+    </unit>
+    <unit id="form.kindNone">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:82,84</note>
+      </notes>
+      <segment>
+        <source>None (only with an intermediary)</source>
+        <target>Brak (tylko z pośrednikiem)</target>
+      </segment>
+    </unit>
+    <unit id="form.kindChangeHint">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:86,88</note>
+      </notes>
+      <segment>
+        <source> Changing the kind deletes the credentials users stored for this server. </source>
+        <target> Zmiana rodzaju usuwa poświadczenia, które użytkownicy zapisali dla tego serwera. </target>
+      </segment>
+    </unit>
+    <unit id="form.oauthClient">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:94,95</note>
+      </notes>
+      <segment>
+        <source>OAuth client</source>
+        <target>Klient OAuth</target>
+      </segment>
+    </unit>
+    <unit id="form.redirectRegister">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:98,100</note>
+      </notes>
+      <segment>
+        <source>Register this redirect URI at the authorization server:</source>
+        <target>Zarejestruj ten adres przekierowania w serwerze autoryzacji:</target>
+      </segment>
+    </unit>
+    <unit id="form.redirectAfterSave">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:104,106</note>
+      </notes>
+      <segment>
+        <source> After saving, the server page shows the redirect URI to register at the authorization server. </source>
+        <target> Po zapisaniu strona serwera pokaże adres przekierowania do zarejestrowania w serwerze autoryzacji. </target>
+      </segment>
+    </unit>
+    <unit id="form.discovering">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:119,120</note>
+      </notes>
+      <segment>
+        <source>Looking...</source>
+        <target>Szukam...</target>
+      </segment>
+    </unit>
+    <unit id="form.discover">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:121,122</note>
+      </notes>
+      <segment>
+        <source>Discover endpoints</source>
+        <target>Wykryj punkty końcowe</target>
+      </segment>
+    </unit>
+    <unit id="form.discoverHint">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:126,128</note>
+      </notes>
+      <segment>
+        <source> Asks the server for its 401 challenge. Leave the endpoints empty and the hub does it when you save. </source>
+        <target> Pyta serwer o jego odpowiedź 401. Zostaw punkty końcowe puste, a hub zrobi to przy zapisie. </target>
+      </segment>
+    </unit>
+    <unit id="form.authorizationUrl">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:131,133</note>
+      </notes>
+      <segment>
+        <source>Authorization URL</source>
+        <target>Adres autoryzacji</target>
+      </segment>
+    </unit>
+    <unit id="form.oauthTokenUrl">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:140,141</note>
+      </notes>
+      <segment>
+        <source>Token URL</source>
+        <target>Adres tokenu</target>
+      </segment>
+    </unit>
+    <unit id="form.clientId">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:144,145</note>
+      </notes>
+      <segment>
+        <source>Client identifier</source>
+        <target>Identyfikator klienta</target>
+      </segment>
+    </unit>
+    <unit id="form.clientSecret">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:148,150</note>
+      </notes>
+      <segment>
+        <source>Client secret</source>
+        <target>Sekret klienta</target>
+      </segment>
+    </unit>
+    <unit id="form.secretKeep">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:160,161</note>
+      </notes>
+      <segment>
+        <source>Leave empty to keep the stored secret.</source>
+        <target>Zostaw puste, aby zachować zapisany sekret.</target>
+      </segment>
+    </unit>
+    <unit id="form.secretPublic">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:163,165</note>
+      </notes>
+      <segment>
+        <source>Empty for a public client.</source>
+        <target>Puste dla klienta publicznego.</target>
+      </segment>
+    </unit>
+    <unit id="form.publicClient">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:170,172</note>
+      </notes>
+      <segment>
+        <source>Public client: no secret is meant (needed when you change the client identifier or token URL and send no secret)</source>
+        <target>Klient publiczny: bez sekretu (potrzebne, gdy zmieniasz identyfikator klienta lub adres tokenu i nie podajesz sekretu)</target>
+      </segment>
+    </unit>
+    <unit id="form.scope">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:175,176</note>
+      </notes>
+      <segment>
+        <source>Scope (optional)</source>
+        <target>Zakres (opcjonalnie)</target>
+      </segment>
+    </unit>
+    <unit id="form.resource">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:179,181</note>
+      </notes>
+      <segment>
+        <source>Resource indicator (optional)</source>
+        <target>Wskaźnik zasobu (opcjonalnie)</target>
+      </segment>
+    </unit>
+    <unit id="form.sectionIntermediary">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:190,191</note>
+      </notes>
+      <segment>
+        <source>Intermediary</source>
+        <target>Pośrednik</target>
+      </segment>
+    </unit>
+    <unit id="form.useIntermediary">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:194,197</note>
+      </notes>
+      <segment>
+        <source>The server is behind a gateway that issues the hub a token (OAuth client credentials)</source>
+        <target>Serwer stoi za bramą, która wydaje hubowi token (OAuth client credentials)</target>
+      </segment>
+    </unit>
+    <unit id="form.intermediaryTokenUrl">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:201,203</note>
+      </notes>
+      <segment>
+        <source>Token address</source>
+        <target>Adres tokenu</target>
+      </segment>
+    </unit>
+    <unit id="form.intermediaryClientId">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:210,212</note>
+      </notes>
+      <segment>
+        <source>Client identifier</source>
+        <target>Identyfikator klienta</target>
+      </segment>
+    </unit>
+    <unit id="form.intermediarySecret">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:219,221</note>
+      </notes>
+      <segment>
+        <source>Client secret</source>
+        <target>Sekret klienta</target>
+      </segment>
+    </unit>
+    <unit id="form.secretKeep2">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:228,230</note>
+      </notes>
+      <segment>
+        <source>Leave empty to keep the stored secret.</source>
+        <target>Zostaw puste, aby zachować zapisany sekret.</target>
+      </segment>
+    </unit>
+    <unit id="form.intermediaryScope">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:232,233</note>
+      </notes>
+      <segment>
+        <source>Scope (optional)</source>
+        <target>Zakres (opcjonalnie)</target>
+      </segment>
+    </unit>
+    <unit id="form.audience">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:236,238</note>
+      </notes>
+      <segment>
+        <source>Audience (optional)</source>
+        <target>Odbiorca (opcjonalnie)</target>
+      </segment>
+    </unit>
+    <unit id="form.removesIntermediary">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:247,251</note>
+      </notes>
+      <segment>
+        <source> Saving without an intermediary removes the one stored now, with its client secret. </source>
+        <target> Zapis bez pośrednika usuwa obecnego razem z jego sekretem klienta. </target>
+      </segment>
+    </unit>
+    <unit id="form.saving">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:264,265</note>
+      </notes>
+      <segment>
+        <source>Saving...</source>
+        <target>Zapisywanie...</target>
+      </segment>
+    </unit>
+    <unit id="form.save">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:266,267</note>
+      </notes>
+      <segment>
+        <source>Save</source>
+        <target>Zapisz</target>
+      </segment>
+    </unit>
+    <unit id="form.cancel">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.html:273,275</note>
+      </notes>
+      <segment>
+        <source>Cancel</source>
+        <target>Anuluj</target>
+      </segment>
+    </unit>
+    <unit id="form.discoveredRegistration">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.ts:102</note>
+      </notes>
+      <segment>
+        <source>Endpoints found at <ph id="0" equiv="issuer" disp="issuer"/>. The hub does not register clients itself; the authorization server also offers registration at <ph id="1" equiv="registration" disp="registration"/>.</source>
+        <target>Znaleziono punkty końcowe w <ph id="0" equiv="issuer" disp="issuer"/>. Hub sam nie rejestruje klientów; serwer autoryzacji oferuje też rejestrację pod <ph id="1" equiv="registration" disp="registration"/>.</target>
+      </segment>
+    </unit>
+    <unit id="form.discovered">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.ts:103</note>
+      </notes>
+      <segment>
+        <source>Endpoints found at <ph id="0" equiv="issuer" disp="issuer"/>.</source>
+        <target>Znaleziono punkty końcowe w <ph id="0" equiv="issuer" disp="issuer"/>.</target>
+      </segment>
+    </unit>
+    <unit id="form.saved">
+      <notes>
+        <note category="location">src/app/features/servers/server-form-page.ts:133</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> is saved.</source>
+        <target>Zapisano: <ph id="0" equiv="name" disp="name"/>.</target>
+      </segment>
+    </unit>
+    <unit id="form.errId">
+      <notes>
+        <note category="location">src/app/features/servers/server-model.ts:123</note>
+      </notes>
+      <segment>
+        <source>The id is 2 to 31 characters: lower-case letters, digits and hyphens, starting with a letter or digit.</source>
+        <target>Identyfikator ma od 2 do 31 znaków: małe litery, cyfry i myślniki, zaczyna się literą lub cyfrą.</target>
+      </segment>
+    </unit>
+    <unit id="form.errName">
+      <notes>
+        <note category="location">src/app/features/servers/server-model.ts:126</note>
+      </notes>
+      <segment>
+        <source>Give the server a name.</source>
+        <target>Nadaj serwerowi nazwę.</target>
+      </segment>
+    </unit>
+    <unit id="form.errUrl">
+      <notes>
+        <note category="location">src/app/features/servers/server-model.ts:129</note>
+      </notes>
+      <segment>
+        <source>The URL must start with https:// (or http:// when the hub allows plain HTTP).</source>
+        <target>Adres musi zaczynać się od https:// (albo http://, gdy hub dopuszcza zwykły HTTP).</target>
+      </segment>
+    </unit>
+    <unit id="form.errOauthClient">
+      <notes>
+        <note category="location">src/app/features/servers/server-model.ts:134</note>
+      </notes>
+      <segment>
+        <source>OAuth needs a client id.</source>
+        <target>OAuth wymaga identyfikatora klienta.</target>
+      </segment>
+    </unit>
+    <unit id="form.errOauthEndpoints">
+      <notes>
+        <note category="location">src/app/features/servers/server-model.ts:137</note>
+      </notes>
+      <segment>
+        <source>Give both OAuth endpoints or neither: the hub then discovers them.</source>
+        <target>Podaj oba punkty końcowe OAuth albo żaden: hub wtedy je wykryje.</target>
+      </segment>
+    </unit>
+    <unit id="form.errNone">
+      <notes>
+        <note category="location">src/app/features/servers/server-model.ts:141</note>
+      </notes>
+      <segment>
+        <source>A server without user credentials needs an intermediary, unless the hub allows plain HTTP servers.</source>
+        <target>Serwer bez poświadczeń użytkowników wymaga pośrednika, chyba że hub dopuszcza serwery przez zwykły HTTP.</target>
+      </segment>
+    </unit>
+    <unit id="form.errIntermediary">
+      <notes>
+        <note category="location">src/app/features/servers/server-model.ts:146</note>
+      </notes>
+      <segment>
+        <source>The intermediary needs a token URL and a client id.</source>
+        <target>Pośrednik wymaga adresu tokenu i identyfikatora klienta.</target>
+      </segment>
+    </unit>
+    <unit id="server.title">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:1,4</note>
+      </notes>
+      <segment>
+        <source>Server</source>
+        <target>Serwer</target>
+      </segment>
+    </unit>
+    <unit id="server.plainTitle">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:16,17</note>
+      </notes>
+      <segment>
+        <source>Plain HTTP.</source>
+        <target>Zwykły HTTP.</target>
+      </segment>
+    </unit>
+    <unit id="server.plainText">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:18,20</note>
+      </notes>
+      <segment>
+        <source>Traffic to this server is not encrypted.</source>
+        <target>Ruch do tego serwera nie jest szyfrowany.</target>
+      </segment>
+    </unit>
+    <unit id="server.settings">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:23,24</note>
+      </notes>
+      <segment>
+        <source>Settings</source>
+        <target>Ustawienia</target>
+      </segment>
+    </unit>
+    <unit id="server.address">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:26,28</note>
+      </notes>
+      <segment>
+        <source>Address</source>
+        <target>Adres</target>
+      </segment>
+    </unit>
+    <unit id="server.credential">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:32,33</note>
+      </notes>
+      <segment>
+        <source>Credential of users</source>
+        <target>Poświadczenia użytkowników</target>
+      </segment>
+    </unit>
+    <unit id="server.intermediary">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:37,39</note>
+      </notes>
+      <segment>
+        <source>Intermediary</source>
+        <target>Pośrednik</target>
+      </segment>
+    </unit>
+    <unit id="server.intermediaryClient">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:39,40</note>
+      </notes>
+      <segment>
+        <source>Client credentials of</source>
+        <target>Client credentials klienta</target>
+      </segment>
+    </unit>
+    <unit id="server.oauthClient">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:49,51</note>
+      </notes>
+      <segment>
+        <source>OAuth client</source>
+        <target>Klient OAuth</target>
+      </segment>
+    </unit>
+    <unit id="server.redirectUri">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:55,56</note>
+      </notes>
+      <segment>
+        <source>Redirect URI</source>
+        <target>Adres przekierowania</target>
+      </segment>
+    </unit>
+    <unit id="server.redirectUriWhat">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:60,61</note>
+      </notes>
+      <segment>
+        <source>redirect URI</source>
+        <target>adres przekierowania</target>
+      </segment>
+    </unit>
+    <unit id="server.role">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:67,68</note>
+      </notes>
+      <segment>
+        <source>Your role</source>
+        <target>Twoja rola</target>
+      </segment>
+    </unit>
+    <unit id="server.account">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:71,73</note>
+      </notes>
+      <segment>
+        <source>Your account</source>
+        <target>Twoje konto</target>
+      </segment>
+    </unit>
+    <unit id="server.notNeeded">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:74,75</note>
+      </notes>
+      <segment>
+        <source>Not needed</source>
+        <target>Niepotrzebne</target>
+      </segment>
+    </unit>
+    <unit id="server.connected">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:76,77</note>
+      </notes>
+      <segment>
+        <source>Connected</source>
+        <target>Połączono</target>
+      </segment>
+    </unit>
+    <unit id="server.manage">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:78,80</note>
+      </notes>
+      <segment>
+        <source>Manage</source>
+        <target>Zarządzaj</target>
+      </segment>
+    </unit>
+    <unit id="server.notConnected">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:80,81</note>
+      </notes>
+      <segment>
+        <source>Not connected</source>
+        <target>Niepołączone</target>
+      </segment>
+    </unit>
+    <unit id="server.connect">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:82,84</note>
+      </notes>
+      <segment>
+        <source>Connect</source>
+        <target>Połącz</target>
+      </segment>
+    </unit>
+    <unit id="server.edit">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:96,97</note>
+      </notes>
+      <segment>
+        <source>Edit</source>
+        <target>Edytuj</target>
+      </segment>
+    </unit>
+    <unit id="server.delete">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:105,107</note>
+      </notes>
+      <segment>
+        <source> Delete </source>
+        <target> Usuń </target>
+      </segment>
+    </unit>
+    <unit id="server.groupsTitle">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:115,117</note>
+      </notes>
+      <segment>
+        <source> Groups to create in the identity provider </source>
+        <target> Grupy do utworzenia u dostawcy tożsamości </target>
+      </segment>
+    </unit>
+    <unit id="server.groupsLead">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:118,120</note>
+      </notes>
+      <segment>
+        <source> A higher role contains the lower ones. Without any of these groups the server is invisible to a user. </source>
+        <target> Wyższa rola zawiera niższe. Bez żadnej z tych grup serwer jest dla użytkownika niewidoczny. </target>
+      </segment>
+    </unit>
+    <unit id="server.groupsCaption">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:123,125</note>
+      </notes>
+      <segment>
+        <source> Groups to create in the identity provider </source>
+        <target> Grupy do utworzenia u dostawcy tożsamości </target>
+      </segment>
+    </unit>
+    <unit id="server.testTitle">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:143,145</note>
+      </notes>
+      <segment>
+        <source>Connection test</source>
+        <target>Test połączenia</target>
+      </segment>
+    </unit>
+    <unit id="server.testLead">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:146,148</note>
+      </notes>
+      <segment>
+        <source>Runs DNS, TLS, the intermediary token, initialize and tools/list as you.</source>
+        <target>Sprawdza DNS, TLS, token pośrednika, initialize i tools/list jako Ty.</target>
+      </segment>
+    </unit>
+    <unit id="server.testNeedsPat">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:150,152</note>
+      </notes>
+      <segment>
+        <source>Store your own token first on the My connections page.</source>
+        <target>Najpierw zapisz własny token na stronie Moje połączenia.</target>
+      </segment>
+    </unit>
+    <unit id="server.testNeedsOauth">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:154,156</note>
+      </notes>
+      <segment>
+        <source>Connect your account first on the My connections page.</source>
+        <target>Najpierw połącz swoje konto na stronie Moje połączenia.</target>
+      </segment>
+    </unit>
+    <unit id="server.runTest">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:165,167</note>
+      </notes>
+      <segment>
+        <source> Run test </source>
+        <target> Uruchom test </target>
+      </segment>
+    </unit>
+    <unit id="server.testing">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:168,170</note>
+      </notes>
+      <segment>
+        <source>Testing...</source>
+        <target>Testowanie...</target>
+      </segment>
+    </unit>
+    <unit id="server.stepsCaption">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:176,178</note>
+      </notes>
+      <segment>
+        <source> Steps of the connection test </source>
+        <target> Kroki testu połączenia </target>
+      </segment>
+    </unit>
+    <unit id="server.colStep">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:180,181</note>
+      </notes>
+      <segment>
+        <source>Step</source>
+        <target>Krok</target>
+      </segment>
+    </unit>
+    <unit id="server.colResult">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:181,182</note>
+      </notes>
+      <segment>
+        <source>Result</source>
+        <target>Wynik</target>
+      </segment>
+    </unit>
+    <unit id="server.colMessage">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:182,183</note>
+      </notes>
+      <segment>
+        <source>What was found</source>
+        <target>Co znaleziono</target>
+      </segment>
+    </unit>
+    <unit id="server.colDuration">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:183,185</note>
+      </notes>
+      <segment>
+        <source>Duration</source>
+        <target>Czas</target>
+      </segment>
+    </unit>
+    <unit id="server.testOk">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:207,208</note>
+      </notes>
+      <segment>
+        <source>The server answered and lists <ph id="0" equiv="INTERPOLATION" disp="{{ r.toolCount }}"/> tools.</source>
+        <target>Serwer odpowiedział i udostępnia narzędzia: <ph id="0" equiv="INTERPOLATION" disp="{{ r.toolCount }}"/>.</target>
+      </segment>
+    </unit>
+    <unit id="server.toolsTitle">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:216,217</note>
+      </notes>
+      <segment>
+        <source>Tool classes</source>
+        <target>Klasy narzędzi</target>
+      </segment>
+    </unit>
+    <unit id="server.toolsLead">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:218,221</note>
+      </notes>
+      <segment>
+        <source> The hub proposes a class from the MCP annotations of each tool. What you set here wins over later annotation changes. A tool shows up after the server listed it through the hub, for example in a test. </source>
+        <target> Hub proponuje klasę na podstawie adnotacji MCP każdego narzędzia. To, co ustawisz tutaj, ma pierwszeństwo przed późniejszymi zmianami adnotacji. Narzędzie pojawia się, gdy serwer wylistuje je przez hub, na przykład w teście. </target>
+      </segment>
+    </unit>
+    <unit id="server.pending">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:224,225</note>
+      </notes>
+      <segment>
+        <source>Tools that ask for a lower class than the one in force: <ph id="0" equiv="INTERPOLATION" disp="{{ pendingCount() }}"/>. Accept the proposal or keep the class.</source>
+        <target>Narzędzia, które proszą o niższą klasę niż obowiązująca: <ph id="0" equiv="INTERPOLATION" disp="{{ pendingCount() }}"/>. Przyjmij propozycję albo zachowaj klasę.</target>
+      </segment>
+    </unit>
+    <unit id="server.noTools">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:232,234</note>
+      </notes>
+      <segment>
+        <source>No tools yet.</source>
+        <target>Brak narzędzi.</target>
+      </segment>
+    </unit>
+    <unit id="server.toolsCaption">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:236,238</note>
+      </notes>
+      <segment>
+        <source> Tool classes </source>
+        <target> Klasy narzędzi </target>
+      </segment>
+    </unit>
+    <unit id="server.colTool">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:240,241</note>
+      </notes>
+      <segment>
+        <source>Tool</source>
+        <target>Narzędzie</target>
+      </segment>
+    </unit>
+    <unit id="server.colAnnotations">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:241,242</note>
+        <note category="location">src/app/features/servers/server-page.html:260,261</note>
+      </notes>
+      <segment>
+        <source>Annotations</source>
+        <target>Adnotacje</target>
+      </segment>
+    </unit>
+    <unit id="server.colProposed">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:242,243</note>
+        <note category="location">src/app/features/servers/server-page.html:269</note>
+      </notes>
+      <segment>
+        <source>Proposed</source>
+        <target>Propozycja</target>
+      </segment>
+    </unit>
+    <unit id="server.colClass">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:243,244</note>
+        <note category="location">src/app/features/servers/server-page.html:281</note>
+      </notes>
+      <segment>
+        <source>Class</source>
+        <target>Klasa</target>
+      </segment>
+    </unit>
+    <unit id="server.colActions">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:245,247</note>
+      </notes>
+      <segment>
+        <source>Actions</source>
+        <target>Działania</target>
+      </segment>
+    </unit>
+    <unit id="server.waits">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:276,277</note>
+      </notes>
+      <segment>
+        <source>Waits for you</source>
+        <target>Czeka na Ciebie</target>
+      </segment>
+    </unit>
+    <unit id="server.overridden">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:298,300</note>
+      </notes>
+      <segment>
+        <source>set by admin</source>
+        <target>ustawione przez administratora</target>
+      </segment>
+    </unit>
+    <unit id="server.keepClass">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:312,313</note>
+      </notes>
+      <segment>
+        <source> Keep class </source>
+        <target> Zachowaj klasę </target>
+      </segment>
+    </unit>
+    <unit id="server.useProposal">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.html:324,325</note>
+      </notes>
+      <segment>
+        <source> Use proposal </source>
+        <target> Przyjmij propozycję </target>
+      </segment>
+    </unit>
+    <unit id="test.stepIntermediary">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.ts:45</note>
+      </notes>
+      <segment>
+        <source>Intermediary token</source>
+        <target>Token pośrednika</target>
+      </segment>
+    </unit>
+    <unit id="test.statusOk">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.ts:56</note>
+      </notes>
+      <segment>
+        <source>Passed</source>
+        <target>Zaliczony</target>
+      </segment>
+    </unit>
+    <unit id="test.statusFailed">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.ts:58</note>
+      </notes>
+      <segment>
+        <source>Failed</source>
+        <target>Niezaliczony</target>
+      </segment>
+    </unit>
+    <unit id="test.statusSkipped">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.ts:60</note>
+      </notes>
+      <segment>
+        <source>Skipped</source>
+        <target>Pominięty</target>
+      </segment>
+    </unit>
+    <unit id="server.deleteTitle">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.ts:200</note>
+      </notes>
+      <segment>
+        <source>Delete <ph id="0" equiv="name" disp="name"/>?</source>
+        <target>Usunąć <ph id="0" equiv="name" disp="name"/>?</target>
+      </segment>
+    </unit>
+    <unit id="server.deleteText">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.ts:201</note>
+      </notes>
+      <segment>
+        <source>Deleting removes the server, its tool classes and every credential users stored for it. The groups in the identity provider stay.</source>
+        <target>Usunięcie kasuje serwer, klasy jego narzędzi i wszystkie poświadczenia zapisane dla niego przez użytkowników. Grupy u dostawcy tożsamości zostają.</target>
+      </segment>
+    </unit>
+    <unit id="server.deleteConfirm">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.ts:202</note>
+      </notes>
+      <segment>
+        <source>Delete</source>
+        <target>Usuń</target>
+      </segment>
+    </unit>
+    <unit id="server.deleted">
+      <notes>
+        <note category="location">src/app/features/servers/server-page.ts:220</note>
+      </notes>
+      <segment>
+        <source><ph id="0" equiv="name" disp="name"/> is deleted.</source>
+        <target>Usunięto: <ph id="0" equiv="name" disp="name"/>.</target>
+      </segment>
+    </unit>
+    <unit id="servers.title">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:1,4</note>
+      </notes>
+      <segment>
+        <source>MCP servers</source>
+        <target>Serwery MCP</target>
+      </segment>
+    </unit>
+    <unit id="servers.add">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:10,13</note>
+      </notes>
+      <segment>
+        <source>Add server</source>
+        <target>Dodaj serwer</target>
+      </segment>
+    </unit>
+    <unit id="servers.caption">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:16,18</note>
+      </notes>
+      <segment>
+        <source> MCP servers </source>
+        <target> Serwery MCP </target>
+      </segment>
+    </unit>
+    <unit id="servers.colServer">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:20,21</note>
+      </notes>
+      <segment>
+        <source>Server</source>
+        <target>Serwer</target>
+      </segment>
+    </unit>
+    <unit id="servers.colAddress">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:21,22</note>
+        <note category="location">src/app/features/servers/servers-page.html:37</note>
+      </notes>
+      <segment>
+        <source>Address</source>
+        <target>Adres</target>
+      </segment>
+    </unit>
+    <unit id="servers.colCredential">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:22,23</note>
+        <note category="location">src/app/features/servers/servers-page.html:49</note>
+      </notes>
+      <segment>
+        <source>Credential</source>
+        <target>Poświadczenie</target>
+      </segment>
+    </unit>
+    <unit id="servers.colRole">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:23,24</note>
+        <note category="location">src/app/features/servers/servers-page.html:59</note>
+      </notes>
+      <segment>
+        <source>Your role</source>
+        <target>Twoja rola</target>
+      </segment>
+    </unit>
+    <unit id="servers.colAccount">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:24,26</note>
+        <note category="location">src/app/features/servers/servers-page.html:64</note>
+      </notes>
+      <segment>
+        <source>Your account</source>
+        <target>Twoje konto</target>
+      </segment>
+    </unit>
+    <unit id="servers.colActions">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:26,28</note>
+      </notes>
+      <segment>
+        <source>Actions</source>
+        <target>Działania</target>
+      </segment>
+    </unit>
+    <unit id="servers.plainHttp">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:44,45</note>
+      </notes>
+      <segment>
+        <source>Plain HTTP</source>
+        <target>Zwykły HTTP</target>
+      </segment>
+    </unit>
+    <unit id="servers.viaIntermediary">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:54,56</note>
+      </notes>
+      <segment>
+        <source>via an intermediary</source>
+        <target>przez pośrednika</target>
+      </segment>
+    </unit>
+    <unit id="servers.notNeeded">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:66,67</note>
+      </notes>
+      <segment>
+        <source>Not needed</source>
+        <target>Niepotrzebne</target>
+      </segment>
+    </unit>
+    <unit id="servers.connected">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:68,70</note>
+      </notes>
+      <segment>
+        <source>Connected</source>
+        <target>Połączono</target>
+      </segment>
+    </unit>
+    <unit id="servers.notConnected">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:70,72</note>
+      </notes>
+      <segment>
+        <source>Not connected</source>
+        <target>Niepołączone</target>
+      </segment>
+    </unit>
+    <unit id="servers.connect">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:76,77</note>
+      </notes>
+      <segment>
+        <source>Connect</source>
+        <target>Połącz</target>
+      </segment>
+    </unit>
+    <unit id="servers.details">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:81,82</note>
+      </notes>
+      <segment>
+        <source>Details</source>
+        <target>Szczegóły</target>
+      </segment>
+    </unit>
+    <unit id="servers.edit">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:86,87</note>
+      </notes>
+      <segment>
+        <source>Edit</source>
+        <target>Edytuj</target>
+      </segment>
+    </unit>
+    <unit id="servers.emptyAdminTitle">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:97,98</note>
+      </notes>
+      <segment>
+        <source>No server is registered yet</source>
+        <target>Nie zarejestrowano jeszcze żadnego serwera</target>
+      </segment>
+    </unit>
+    <unit id="servers.emptyAdminText">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:99,102</note>
+      </notes>
+      <segment>
+        <source> Add the first one by the address of its Streamable HTTP endpoint. </source>
+        <target> Dodaj pierwszy, podając adres jego punktu końcowego Streamable HTTP. </target>
+      </segment>
+    </unit>
+    <unit id="servers.emptyTitle">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:104,105</note>
+      </notes>
+      <segment>
+        <source>You do not have access to any MCP server yet</source>
+        <target>Nie masz jeszcze dostępu do żadnego serwera MCP</target>
+      </segment>
+    </unit>
+    <unit id="servers.emptyText">
+      <notes>
+        <note category="location">src/app/features/servers/servers-page.html:106,109</note>
+      </notes>
+      <segment>
+        <source> Access comes from groups in your identity provider. Ask an administrator which group you need. </source>
+        <target> Dostęp wynika z grup u dostawcy tożsamości. Zapytaj administratora, której grupy potrzebujesz. </target>
+      </segment>
+    </unit>
+    <unit id="setup.whereClaudeCode">
+      <notes>
+        <note category="location">src/app/features/setup/client-config.ts:15</note>
+      </notes>
+      <segment>
+        <source>Run once in a terminal</source>
+        <target>Uruchom raz w terminalu</target>
+      </segment>
+    </unit>
+    <unit id="setup.whereClaudeDesktop">
+      <notes>
+        <note category="location">src/app/features/setup/client-config.ts:21</note>
+      </notes>
+      <segment>
+        <source>Settings &gt; Connectors &gt; Add custom connector, paste this address</source>
+        <target>Ustawienia &gt; Łączniki &gt; Dodaj własny łącznik, wklej ten adres</target>
+      </segment>
+    </unit>
+    <unit id="setup.whereCursor">
+      <notes>
+        <note category="location">src/app/features/setup/client-config.ts:27</note>
+      </notes>
+      <segment>
+        <source>mcpServers section of the client configuration file</source>
+        <target>Sekcja mcpServers pliku konfiguracji klienta</target>
+      </segment>
+    </unit>
+    <unit id="setup.whereVscode">
+      <notes>
+        <note category="location">src/app/features/setup/client-config.ts:33</note>
+      </notes>
+      <segment>
+        <source>Paste into the .vscode/mcp.json file</source>
+        <target>Wklej do pliku .vscode/mcp.json</target>
+      </segment>
+    </unit>
+    <unit id="setup.title">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:1,2</note>
+      </notes>
+      <segment>
+        <source>Endpoint and clients</source>
+        <target>Adres i klienci</target>
+      </segment>
+    </unit>
+    <unit id="setup.lead">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:3,7</note>
+      </notes>
+      <segment>
+        <source> One address covers all servers you have a role on. AI clients sign in with the same company account.
+</source>
+        <target> Jeden adres obejmuje wszystkie serwery, na których masz rolę. Klienci AI logują się tym samym kontem firmowym.
+</target>
+      </segment>
+    </unit>
+    <unit id="setup.addressTitle">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:8,10</note>
+      </notes>
+      <segment>
+        <source>Your address</source>
+        <target>Twój adres</target>
+      </segment>
+    </unit>
+    <unit id="setup.endpoint">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:13,14</note>
+      </notes>
+      <segment>
+        <source>Endpoint</source>
+        <target>Punkt końcowy</target>
+      </segment>
+    </unit>
+    <unit id="setup.allServers">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:16,18</note>
+      </notes>
+      <segment>
+        <source> All my servers (tools named server__tool) </source>
+        <target> Wszystkie moje serwery (narzędzia nazwane serwer__narzędzie) </target>
+      </segment>
+    </unit>
+    <unit id="setup.oneServer">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:20,21</note>
+      </notes>
+      <segment>
+        <source> <ph id="0" equiv="INTERPOLATION" disp="{{ s.displayName }}"/> only (original tool names) </source>
+        <target> Tylko <ph id="0" equiv="INTERPOLATION" disp="{{ s.displayName }}"/> (oryginalne nazwy narzędzi) </target>
+      </segment>
+    </unit>
+    <unit id="setup.url">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:26,27</note>
+      </notes>
+      <segment>
+        <source>MCP address</source>
+        <target>Adres MCP</target>
+      </segment>
+    </unit>
+    <unit id="setup.urlWhat">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:29</note>
+      </notes>
+      <segment>
+        <source>MCP address</source>
+        <target>adres MCP</target>
+      </segment>
+    </unit>
+    <unit id="setup.configsLabel">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:41,43</note>
+      </notes>
+      <segment>
+        <source>Client configuration</source>
+        <target>Konfiguracja klienta</target>
+      </segment>
+    </unit>
+    <unit id="setup.note">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:56,58</note>
+      </notes>
+      <segment>
+        <source>The configuration holds no token or password. A client that supports MCP authorization finds the identity provider from</source>
+        <target>Konfiguracja nie zawiera tokenu ani hasła. Klient obsługujący autoryzację MCP znajduje dostawcę tożsamości pod</target>
+      </segment>
+    </unit>
+    <unit id="setup.noteEnd">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:60,63</note>
+      </notes>
+      <segment>
+        <source>and signs you in with its own public client, which must exist in the identity provider.</source>
+        <target>i loguje Cię własnym klientem publicznym, który musi istnieć u dostawcy tożsamości.</target>
+      </segment>
+    </unit>
+    <unit id="setup.firstCallTitle">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:67,69</note>
+      </notes>
+      <segment>
+        <source>Before the first call</source>
+        <target>Przed pierwszym wywołaniem</target>
+      </segment>
+    </unit>
+    <unit id="setup.step1">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:71,72</note>
+      </notes>
+      <segment>
+        <source>Connect your accounts for the servers that need a token or consent on</source>
+        <target>Połącz konta do serwerów, które wymagają tokenu lub zgody, na stronie</target>
+      </segment>
+    </unit>
+    <unit id="setup.step1Link">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:72,74</note>
+      </notes>
+      <segment>
+        <source>My connections</source>
+        <target>Moje połączenia</target>
+      </segment>
+    </unit>
+    <unit id="setup.step2">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:75,77</note>
+      </notes>
+      <segment>
+        <source> Without a credential a tool answers with an error that links back to that page. </source>
+        <target> Bez poświadczenia narzędzie odpowiada błędem z odnośnikiem do tej strony. </target>
+      </segment>
+    </unit>
+    <unit id="setup.step3">
+      <notes>
+        <note category="location">src/app/features/setup/setup-page.html:78,81</note>
+      </notes>
+      <segment>
+        <source> A tool shows up in your client only when your groups give the class it needs: read, write or destructive. </source>
+        <target> Narzędzie pojawia się w kliencie tylko wtedy, gdy Twoje grupy dają klasę, której wymaga: odczyt, zapis albo usuwanie. </target>
+      </segment>
+    </unit>
+    <unit id="common.cancel">
+      <notes>
+        <note category="location">src/app/shared/confirm-dialog.ts:23,25</note>
+      </notes>
+      <segment>
+        <source> Cancel </source>
+        <target> Anuluj </target>
+      </segment>
+    </unit>
+    <unit id="copy.button">
+      <notes>
+        <note category="location">src/app/shared/copy-button.ts:11,12</note>
+      </notes>
+      <segment>
+        <source>Copy</source>
+        <target>Kopiuj</target>
+      </segment>
+    </unit>
+    <unit id="copy.done">
+      <notes>
+        <note category="location">src/app/shared/copy-button.ts:26</note>
+      </notes>
+      <segment>
+        <source>Copied: <ph id="0" equiv="what" disp="what"/>.</source>
+        <target>Skopiowano: <ph id="0" equiv="what" disp="what"/>.</target>
+      </segment>
+    </unit>
+    <unit id="copy.failed">
+      <notes>
+        <note category="location">src/app/shared/copy-button.ts:29</note>
+      </notes>
+      <segment>
+        <source>Could not copy <ph id="0" equiv="what" disp="what"/>. Select the text and copy it by hand.</source>
+        <target>Nie udało się skopiować: <ph id="0" equiv="what" disp="what"/>. Zaznacz tekst i skopiuj go ręcznie.</target>
+      </segment>
+    </unit>
+    <unit id="loadError.title">
+      <notes>
+        <note category="location">src/app/shared/load-error.ts:10,11</note>
+      </notes>
+      <segment>
+        <source>Could not load the data.</source>
+        <target>Nie udało się wczytać danych.</target>
+      </segment>
+    </unit>
+    <unit id="loadError.retry">
+      <notes>
+        <note category="location">src/app/shared/load-error.ts:13,15</note>
+      </notes>
+      <segment>
+        <source> Refresh </source>
+        <target> Odśwież </target>
+      </segment>
+    </unit>
+    <unit id="common.loadingText">
+      <notes>
+        <note category="location">src/app/shared/loading.ts:8,9</note>
+      </notes>
+      <segment>
+        <source>Loading...</source>
+        <target>Wczytywanie...</target>
+      </segment>
+    </unit>
+    <unit id="notice.close">
+      <notes>
+        <note category="location">src/app/shared/notification-host.ts:45,46</note>
+      </notes>
+      <segment>
+        <source>Close message</source>
+        <target>Zamknij komunikat</target>
+      </segment>
+    </unit>
+    <unit id="shell.themeLight">
+      <notes>
+        <note category="location">src/app/shared/theme-switch.ts:15,16</note>
+      </notes>
+      <segment>
+        <source>Light mode</source>
+        <target>Tryb jasny</target>
+      </segment>
+    </unit>
+    <unit id="shell.themeDark">
+      <notes>
+        <note category="location">src/app/shared/theme-switch.ts:17,19</note>
+      </notes>
+      <segment>
+        <source>Dark mode</source>
+        <target>Tryb ciemny</target>
+      </segment>
+    </unit>
+  </file>
+</xliff>

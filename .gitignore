@@ -1,0 +1,13 @@
+.env
+/bin/
+*.test
+.idea/
+/mcp-hub
+
+/internal/web/dist/app/
+/offline/dist/
+node_modules/
+.angular/
+/backups/
+mcp-hub-backup-*/
+.gstack/

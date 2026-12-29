@@ -1,0 +1,8 @@
+mcp-hub
+Copyright 2026 aiwcorpo
+
+This product includes software developed at aiwcorpo (https://github.com/aiwcorpo).
+
+The sample MCP server, the intermediary and OAuth stubs in e2e/, compose.dev.yaml and the realm in
+deploy/keycloak-dev are worked examples for local runs and tests. Every credential in them is a development value and
+must not be used outside a development stack.

@@ -1,0 +1,82 @@
+<h1 i18n="@@setup.title">Endpoint and clients</h1>
+<p class="lead-text" i18n="@@setup.lead">
+  One address covers all servers you have a role on. AI clients sign in with the same company
+  account.
+</p>
+
+<section class="block-section" aria-labelledby="address-title">
+  <h2 id="address-title" i18n="@@setup.addressTitle">Your address</h2>
+  @if (error()) {
+    <app-state kind="error">{{ error() }}</app-state>
+  }
+  <div class="field endpoint-choice">
+    <label for="endpoint" i18n="@@setup.endpoint">Endpoint</label>
+    <select id="endpoint" name="endpoint" (change)="select($any($event.target).value)">
+      <option value="" [selected]="selected() === ''" i18n="@@setup.allServers">
+        All my servers (tools named server__tool)
+      </option>
+      @for (s of servers(); track s.id) {
+        <option [value]="s.id" [selected]="selected() === s.id" i18n="@@setup.oneServer">
+          {{ s.displayName }} only (original tool names)
+        </option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="endpoint-url" i18n="@@setup.url">MCP address</label>
+    <div class="url-row">
+      <input id="endpoint-url" type="text" class="mono" readonly [value]="url()" />
+      <app-copy-button [text]="url()" what="MCP address" i18n-what="@@setup.urlWhat" />
+    </div>
+  </div>
+
+  <mat-tab-group
+    class="configs"
+    animationDuration="0ms"
+    mat-stretch-tabs="false"
+    mat-align-tabs="start"
+    [selectedIndex]="active()"
+    (selectedIndexChange)="active.set($event)"
+    i18n-aria-label="@@setup.configsLabel"
+    aria-label="Client configuration"
+  >
+    @for (snippet of snippets(); track snippet.id) {
+      <mat-tab [label]="snippet.title">
+        <div class="config-head">
+          <span class="muted">{{ snippet.where }}</span>
+          <app-copy-button [text]="snippet.text" [what]="snippet.title" />
+        </div>
+        <pre class="config"><code>{{ snippet.text }}</code></pre>
+      </mat-tab>
+    }
+  </mat-tab-group>
+
+  <p class="muted note">
+    <ng-container i18n="@@setup.note"
+      >The configuration holds no token or password. A client that supports MCP authorization finds
+      the identity provider from</ng-container
+    >&ngsp;<code>{{ metadataUrl }}</code
+    >&ngsp;<ng-container i18n="@@setup.noteEnd"
+      >and signs you in with its own public client, which must exist in the identity
+      provider.</ng-container
+    >
+  </p>
+</section>
+
+<section class="block-section" aria-labelledby="first-call-title">
+  <h2 id="first-call-title" i18n="@@setup.firstCallTitle">Before the first call</h2>
+  <ol class="steps-list">
+    <li>
+      <ng-container i18n="@@setup.step1"
+        >Connect your accounts for the servers that need a token or consent on</ng-container
+      >&ngsp;<a routerLink="/connections" i18n="@@setup.step1Link">My connections</a>.
+    </li>
+    <li i18n="@@setup.step2">
+      Without a credential a tool answers with an error that links back to that page.
+    </li>
+    <li i18n="@@setup.step3">
+      A tool shows up in your client only when your groups give the class it needs: read, write or
+      destructive.
+    </li>
+  </ol>
+</section>

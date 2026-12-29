@@ -1,0 +1,250 @@
+<h1 class="visually-hidden" i18n="@@calls.title">Call log</h1>
+
+<nav class="subnav" role="tablist" i18n-aria-label="@@calls.tabsLabel" aria-label="Logs">
+  <button
+    type="button"
+    role="tab"
+    [class.active]="tab() === 'calls'"
+    [attr.aria-selected]="tab() === 'calls'"
+    (click)="show('calls')"
+    i18n="@@calls.tabCalls"
+  >
+    Tool calls
+  </button>
+  <button
+    type="button"
+    role="tab"
+    [class.active]="tab() === 'admin'"
+    [attr.aria-selected]="tab() === 'admin'"
+    (click)="show('admin')"
+    i18n="@@calls.tabAdmin"
+  >
+    Administrator changes
+  </button>
+</nav>
+
+@if (error()) {
+  <app-state kind="error">{{ error() }}</app-state>
+}
+
+@if (tab() === 'calls') {
+  <div class="filters" role="search">
+    <label for="calls-server" class="visually-hidden" i18n="@@calls.serverLabel">Server</label>
+    <select id="calls-server" [value]="filterServer()" (change)="onServer($event)">
+      <option value="" i18n="@@calls.allServers">All servers</option>
+      @for (s of servers(); track s.id) {
+        <option [value]="s.id" [selected]="s.id === filterServer()">{{ s.displayName }}</option>
+      }
+    </select>
+    <label for="calls-user" class="visually-hidden" i18n="@@calls.userLabel">User (subject)</label>
+    <input
+      id="calls-user"
+      type="search"
+      autocomplete="off"
+      [value]="filterUser()"
+      (input)="onUser($event)"
+      i18n-placeholder="@@calls.userPlaceholder"
+      placeholder="User (subject)"
+    />
+  </div>
+  @if (!started()) {
+    <app-loading />
+  } @else if (calls().length) {
+    <table class="table top stack logs">
+      <caption class="visually-hidden" i18n="@@calls.caption">
+        Tool calls, newest first
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" class="c-toggle">
+            <span class="visually-hidden" i18n="@@calls.colDetails">Details</span>
+          </th>
+          <th scope="col" i18n="@@calls.colTime">Time</th>
+          <th scope="col" i18n="@@calls.colUser">User</th>
+          <th scope="col" i18n="@@calls.colServer">Server</th>
+          <th scope="col" i18n="@@calls.colTool">Tool</th>
+          <th scope="col" i18n="@@calls.colClass">Class</th>
+          <th scope="col" i18n="@@calls.colResult">Result</th>
+          <th scope="col" i18n="@@calls.colDuration">Duration</th>
+        </tr>
+      </thead>
+      @for (c of calls(); track c.id) {
+        @let open = expanded().has(c.id);
+        <tbody>
+          <tr>
+            <td class="c-toggle">
+              <button
+                type="button"
+                class="toggle"
+                [attr.aria-expanded]="open"
+                [attr.aria-controls]="'call-' + c.id"
+                [attr.aria-label]="(open ? hideLabel : showLabel) + ': ' + c.tool"
+                (click)="toggle(c.id)"
+              >
+                <svg
+                  viewBox="0 0 12 12"
+                  width="12"
+                  height="12"
+                  aria-hidden="true"
+                  focusable="false"
+                  [class.open]="open"
+                >
+                  <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" />
+                </svg>
+              </button>
+            </td>
+            <td class="mono muted c-time" data-label="Time" i18n-data-label="@@calls.colTime">
+              <time [attr.datetime]="c.at">{{ c.at | date: 'dd.MM HH:mm:ss' }}</time>
+            </td>
+            <td
+              class="nowrap"
+              [title]="c.userSub"
+              data-label="User"
+              i18n-data-label="@@calls.colUser"
+            >
+              {{ c.userName || c.userSub }}
+            </td>
+            <td class="muted" data-label="Server" i18n-data-label="@@calls.colServer">
+              {{ c.serverId }}
+            </td>
+            <td data-label="Tool" i18n-data-label="@@calls.colTool">
+              <code class="tool-name nowrap">{{ c.tool }}</code>
+            </td>
+            <td
+              data-label="Class"
+              i18n-data-label="@@calls.colClass"
+              [class.state-danger]="c.class === 'destructive'"
+              [class.muted]="c.class !== 'destructive'"
+            >
+              {{ c.class ? classLabel(c.class) : '-' }}
+            </td>
+            <td
+              data-label="Result"
+              i18n-data-label="@@calls.colResult"
+              [class.state-danger]="c.status !== 'ok'"
+            >
+              {{ statusLabel(c.status) }}
+            </td>
+            <td class="muted c-time" data-label="Duration" i18n-data-label="@@calls.colDuration">
+              {{ c.durationMs }} ms
+            </td>
+          </tr>
+          @if (open) {
+            <tr class="details" [id]="'call-' + c.id">
+              <td class="c-toggle"></td>
+              <td colspan="7">
+                <dl class="facts">
+                  <div>
+                    <dt i18n="@@calls.subject">User (subject)</dt>
+                    <dd>
+                      <code>{{ c.userSub }}</code>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt i18n="@@calls.colRequest">Request ID</dt>
+                    <dd>
+                      <code>{{ c.requestId }}</code>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt i18n="@@calls.colArgs">SHA-256 of arguments</dt>
+                    <dd>
+                      <code>{{ c.argsSha256 }}</code>
+                    </dd>
+                  </div>
+                </dl>
+              </td>
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+    @if (nextCalls() > 0) {
+      <div class="more">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="loading()"
+          (click)="loadCalls(false)"
+          i18n="@@calls.more"
+        >
+          Show more
+        </button>
+      </div>
+    }
+  } @else if (!loading()) {
+    <p class="muted none" role="status" i18n="@@calls.none">No calls match.</p>
+  }
+  <p class="muted note" i18n="@@calls.note">
+    Every user's calls. Argument values are not stored, only their SHA-256.
+  </p>
+} @else {
+  @if (loading() && !changes().length) {
+    <app-loading />
+  } @else if (changes().length) {
+    <table class="table top stack logs">
+      <caption class="visually-hidden" i18n="@@calls.adminCaption">
+        Administrator changes, newest first
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" i18n="@@calls.colTime">Time</th>
+          <th scope="col" i18n="@@calls.colActor">Administrator</th>
+          <th scope="col" i18n="@@calls.colAction">Action</th>
+          <th scope="col" i18n="@@calls.colTarget">Target</th>
+          <th scope="col" i18n="@@calls.colDetail">Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of changes(); track e.id) {
+          <tr>
+            <td class="mono muted c-time" data-label="Time" i18n-data-label="@@calls.colTime">
+              <time [attr.datetime]="e.at">{{ e.at | date: 'dd.MM HH:mm:ss' }}</time>
+            </td>
+            <td [title]="e.actorSub" data-label="Administrator" i18n-data-label="@@calls.colActor">
+              {{ e.actorName || e.actorSub }}
+            </td>
+            <td data-label="Action" i18n-data-label="@@calls.colAction">
+              <code class="tool-name nowrap">{{ e.action }}</code>
+            </td>
+            <td data-label="Target" i18n-data-label="@@calls.colTarget">
+              <span class="block">
+                <span class="sub">{{ e.targetType }}</span>
+                <code class="nowrap">{{ e.targetId }}</code>
+              </span>
+            </td>
+            <td data-label="Detail" i18n-data-label="@@calls.colDetail">
+              @if (detail(e); as pairs) {
+                <dl class="facts compact">
+                  @for (pair of pairs; track pair.key) {
+                    <div>
+                      <dt>{{ pair.key }}</dt>
+                      <dd>
+                        <code>{{ pair.value }}</code>
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (nextChanges() > 0) {
+      <div class="more">
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="loading()"
+          (click)="loadChanges(false)"
+          i18n="@@calls.more"
+        >
+          Show more
+        </button>
+      </div>
+    }
+  } @else {
+    <p class="muted none" role="status" i18n="@@calls.noChanges">No changes recorded.</p>
+  }
+}

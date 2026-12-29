@@ -1,0 +1,72 @@
+# Development additions: the sample MCP server and the wiring of the app to the
+# Keycloak of the idp profile. Used with:
+#   docker compose -p mcp-hub-dev --profile idp -f compose.yaml -f compose.dev.yaml
+# Every secret in this file is a development value.
+services:
+  # The dev tag names a ghcr.io repository; building first keeps a stray pushed "dev" image from replacing the
+  # local one. init runs the same image as app, so it carries the same build.
+  init:
+    pull_policy: build
+    build:
+      context: .
+      target: mcp-hub
+      args:
+        VERSION: ${MCP_HUB_VERSION:-dev}
+
+  sample:
+    image: mcp-hub-sample:${MCP_HUB_VERSION:-dev}
+    build:
+      context: .
+      target: sample-server
+    environment:
+      # The PAT that the test users store in the e2e scenario.
+      SAMPLE_REQUIRE_TOKEN: sample-dev-pat
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Stub of a gateway in front of the sample server: a token endpoint with
+  # client credentials, and /mcp that moves X-MCP-Credential into Authorization.
+  intermediary:
+    image: mcp-hub-intermediary-stub:${MCP_HUB_VERSION:-dev}
+    build:
+      context: .
+      target: intermediary-stub
+    environment:
+      STUB_BACKEND: http://sample:8080/mcp
+      STUB_CLIENT_ID: hub-dev
+      STUB_CLIENT_SECRET: hub-dev-client-secret
+    networks: [internal]
+    depends_on:
+      sample:
+        condition: service_healthy
+
+  # The development realm has users with published passwords and the password
+  # grant; it replaces the production realm of compose.yaml.
+  keycloak:
+    environment:
+      MCP_HUB_OIDC_CLIENT_SECRET: mcp-hub-portal-dev-secret
+    volumes:
+      - secrets:/secrets:ro
+      - ./deploy/keycloak-dev/mcp-hub-realm.json:/opt/keycloak/data/import/${MCP_HUB_KEYCLOAK_REALM:-mcp-hub}-realm.json:ro
+
+  app:
+    pull_policy: build
+    environment:
+      MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM: "true"
+      # The sample servers live in the network of the app, which is refused otherwise.
+      MCP_HUB_UPSTREAM_ALLOW: sample,intermediary
+      MCP_HUB_OIDC_ISSUER: ${MCP_HUB_PUBLIC_URL:?set MCP_HUB_PUBLIC_URL}/auth/realms/${MCP_HUB_KEYCLOAK_REALM:-mcp-hub}
+      MCP_HUB_OIDC_DISCOVERY_URL: http://keycloak:8080/auth/realms/${MCP_HUB_KEYCLOAK_REALM:-mcp-hub}
+      MCP_HUB_IDP_PROXY_URL: http://keycloak:8080
+      MCP_HUB_OIDC_CLIENT_ID: ${MCP_HUB_OIDC_CLIENT_ID:-mcp-hub-portal}
+      MCP_HUB_OIDC_CLIENT_SECRET: mcp-hub-portal-dev-secret
+      MCP_HUB_OIDC_AUDIENCE: mcp-hub
+    depends_on:
+      sample:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy

@@ -1,0 +1,61 @@
+name: Bug report
+description: Something does not work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report vulnerabilities here. Use private vulnerability reporting, see SECURITY.md.
+        Remove tokens, passwords and internal host names from everything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `mcp-hub version`, or the image tag.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How it is installed
+      options:
+        - Online, from the source tree
+        - Offline bundle
+        - Development stack (make up)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: idp
+    attributes:
+      label: Identity provider
+      options:
+        - Own IdP
+        - Bundled Keycloak (profile idp)
+        - None (bootstrap admin only)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines of `docker compose logs app`.
+      render: text

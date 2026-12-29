@@ -1,0 +1,891 @@
+openapi: 3.0.3
+info:
+  title: mcp-hub API
+  version: 0.1.0
+  description: |
+    REST API of the mcp-hub portal. Calls are authenticated either by the session
+    cookie of the portal login, or by a bearer access token of the identity
+    provider (the same token an AI client uses). Requests that change state and
+    use the cookie must send the token from `GET /session` in `X-CSRF-Token`.
+    Bearer requests need no CSRF token.
+
+    Outside this API, `GET /oauth/callback` is the redirect URI of user OAuth to
+    systems. The authorization server sends the browser there; the hub completes
+    the connection and redirects to `/connections/{id}?oauth=connected|denied|failed`.
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+servers:
+  - url: /api/v1
+tags:
+  - name: session
+  - name: servers
+  - name: tools
+  - name: credentials
+  - name: oauth
+  - name: logs
+paths:
+  /openapi.yaml:
+    get:
+      tags: [session]
+      operationId: getOpenAPI
+      summary: This document.
+      security: []
+      responses:
+        "200":
+          description: The OpenAPI document.
+          content:
+            application/yaml:
+              schema:
+                type: string
+  /session:
+    get:
+      tags: [session]
+      operationId: getSession
+      summary: State of the portal session.
+      description: |
+        Always answers 200. Without a session `authenticated` is false and
+        `loginUrl` is where the browser goes to sign in.
+      security: []
+      responses:
+        "200":
+          description: Session state.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+  /servers:
+    get:
+      tags: [servers]
+      operationId: listServers
+      summary: Servers the caller can see.
+      description: Administrators see every server, other users the servers they have a group for.
+      responses:
+        "200":
+          description: Servers.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Server"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+    post:
+      tags: [servers]
+      operationId: createServer
+      summary: Register an MCP server (administrators).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServerCreate"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Server"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: A server with this id exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /servers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ServerId"
+    get:
+      tags: [servers]
+      operationId: getServer
+      summary: One server.
+      responses:
+        "200":
+          description: The server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Server"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [servers]
+      operationId: updateServer
+      summary: Change a server (administrators).
+      description: |
+        The id cannot change. Changing the credential kind deletes the
+        credentials users stored for the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServerUpdate"
+      responses:
+        "200":
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Server"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Invalid"
+    delete:
+      tags: [servers]
+      operationId: deleteServer
+      summary: Delete a server and every credential stored for it (administrators).
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /servers/{id}/test:
+    parameters:
+      - $ref: "#/components/parameters/ServerId"
+    post:
+      tags: [servers]
+      operationId: testServer
+      summary: Test the connection to a server step by step (administrators).
+      description: |
+        Runs `dns`, `tls`, `intermediary_token`, `initialize` and `tools_list` in
+        this order and stops at the first failure; the steps after it are
+        `skipped`. The test connects as the administrator who asks, so for a
+        server with credential kind `pat` that administrator must have stored a
+        token. Always answers 200 when the test ran; `ok` and `failure` tell how
+        it went. The intermediary token is fetched afresh and not cached.
+      responses:
+        "200":
+          description: Outcome of every step.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TestResult"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /servers/{id}/tools:
+    parameters:
+      - $ref: "#/components/parameters/ServerId"
+    get:
+      tags: [tools]
+      operationId: listTools
+      summary: Tools of a server with their classes (administrators).
+      description: |
+        A tool appears here after the server listed it through the hub. A
+        tool is `pending` while the server asks for a lower class than the one
+        in force; it stays in force until an administrator accepts the
+        proposal (DELETE on the class) or sets another class.
+      responses:
+        "200":
+          description: The tools, by name.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Tool"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /servers/{id}/tools/{tool}/class:
+    parameters:
+      - $ref: "#/components/parameters/ServerId"
+      - name: tool
+        in: path
+        required: true
+        description: Tool name, URL-encoded.
+        schema: {type: string}
+    put:
+      tags: [tools]
+      operationId: setToolClass
+      summary: Set the class of a tool and keep it against later annotation changes (administrators).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [class]
+              additionalProperties: false
+              properties:
+                class:
+                  $ref: "#/components/schemas/ToolClass"
+      responses:
+        "200":
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tool"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Invalid"
+    delete:
+      tags: [tools]
+      operationId: clearToolClass
+      summary: Drop the override and take the class the server proposes (administrators).
+      responses:
+        "200":
+          description: The tool after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tool"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /servers/{id}/credential:
+    parameters:
+      - $ref: "#/components/parameters/ServerId"
+    get:
+      tags: [credentials]
+      operationId: getCredential
+      summary: Whether the caller has a credential for the server (personal access token or OAuth connection).
+      responses:
+        "200":
+          description: Status. The token itself is never returned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Credential"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/NoPAT"
+    put:
+      tags: [credentials]
+      operationId: putCredential
+      summary: Store or replace the caller's personal access token for the server.
+      description: |
+        The token is written to OpenBao. Postgres keeps only a reference. Only
+        for servers of kind `pat`; an OAuth account is connected with
+        `POST /servers/{id}/oauth/authorize`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  format: password
+                  maxLength: 8192
+      responses:
+        "200":
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Credential"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/NoPAT"
+        "422":
+          $ref: "#/components/responses/Invalid"
+    delete:
+      tags: [credentials]
+      operationId: deleteCredential
+      summary: Remove the caller's credential for the server, which disconnects an OAuth account.
+      responses:
+        "204":
+          description: Removed, also when nothing was stored.
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/NoPAT"
+  /oauth/discovery:
+    post:
+      tags: [oauth]
+      operationId: discoverOAuth
+      summary: Find the OAuth endpoints of a server from its 401 answer (administrators).
+      description: |
+        Sends a request without credentials to the server URL. The 401 names the
+        protected resource metadata (RFC 9728), which names the authorization
+        server, whose metadata (RFC 8414, or OpenID Connect discovery) holds the
+        endpoints. The hub refuses metadata that describes another resource.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              additionalProperties: false
+              properties:
+                url: {type: string, format: uri}
+      responses:
+        "200":
+          description: What the metadata says.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthDiscovery"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "`code` is `invalid_url`, or `discovery_failed` with the failing step in words."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /servers/{id}/oauth/authorize:
+    parameters:
+      - $ref: "#/components/parameters/ServerId"
+    post:
+      tags: [oauth]
+      operationId: authorizeOAuth
+      summary: Start connecting the caller's account to a server of kind oauth.
+      description: |
+        Needs the portal session, not a bearer token. The state of the flow is
+        bound to that session: the callback is accepted only from the same
+        session, once, within ten minutes. Open `authorizationUrl` in the browser.
+        The authorization code is exchanged with PKCE (S256) at `/oauth/callback`.
+        Remove the connection with `DELETE /servers/{id}/credential`.
+      responses:
+        "200":
+          description: Where to send the browser.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorizationUrl]
+                properties:
+                  authorizationUrl: {type: string}
+        "400":
+          description: A bearer token was sent, the portal session is required (`session_required`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The server does not use OAuth (`no_oauth`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /connections:
+    get:
+      tags: [credentials]
+      operationId: listConnections
+      summary: Accounts the caller has connected.
+      responses:
+        "200":
+          description: Connections.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Connection"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /call-log:
+    get:
+      tags: [logs]
+      operationId: listCallLog
+      summary: Tool calls, newest first (administrators).
+      parameters:
+        - name: server
+          in: query
+          schema: {type: string}
+        - name: user
+          in: query
+          description: Subject of the user.
+          schema: {type: string}
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of entries. `next` is the value for `before` on the next page, 0 on the last.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CallEntry"
+                  next:
+                    type: integer
+                    format: int64
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin-log:
+    get:
+      tags: [logs]
+      operationId: listAdminLog
+      summary: Administrator changes, newest first (administrators).
+      parameters:
+        - $ref: "#/components/parameters/Before"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: A page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminEntry"
+                  next:
+                    type: integer
+                    format: int64
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+security:
+  - sessionCookie: []
+  - bearer: []
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-mcp_hub_session
+    bearer:
+      type: http
+      scheme: bearer
+      description: Access token of the identity provider.
+  parameters:
+    ServerId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[a-z0-9][a-z0-9-]{1,30}$"
+    Before:
+      name: before
+      in: query
+      description: Return only entries with an id below this value.
+      schema: {type: integer, format: int64, minimum: 0}
+    Limit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+  responses:
+    Unauthenticated:
+      description: No valid session or token.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Administrator rights or a CSRF token are missing.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: No such server, or the caller has no access to it.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NoPAT:
+      description: The server does not use this kind of credential (`no_pat`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Invalid:
+      description: A field is invalid; `code` is `invalid_<field>`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    Error:
+      type: object
+      required: [error, code]
+      properties:
+        error: {type: string}
+        code: {type: string}
+    Session:
+      type: object
+      required: [authenticated, loginUrl, localLogin, allowPlainHttpUpstream]
+      properties:
+        authenticated: {type: boolean}
+        loginUrl: {type: string}
+        localLogin:
+          type: boolean
+          description: True while no identity provider is configured and the bootstrap admin signs in with a password.
+        allowPlainHttpUpstream:
+          type: boolean
+          description: True while MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM is set, a test mode that admits http servers and servers without credentials.
+        csrfToken: {type: string}
+        expiresAt: {type: string, format: date-time}
+        user:
+          $ref: "#/components/schemas/User"
+    User:
+      type: object
+      required: [subject, username, name, email, admin, groups]
+      properties:
+        subject: {type: string}
+        username: {type: string}
+        name: {type: string}
+        email: {type: string}
+        admin: {type: boolean}
+        groups:
+          type: array
+          description: Only the groups that carry the configured prefix.
+          items: {type: string}
+    ServerCreate:
+      type: object
+      required: [id, displayName, url, credentialKind]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{1,30}$"
+          description: Cannot change later, the group names in the identity provider depend on it.
+        displayName: {type: string, minLength: 1, maxLength: 100}
+        url:
+          type: string
+          format: uri
+          description: Streamable HTTP endpoint of the server. https, unless MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM is set.
+        credentialKind:
+          type: string
+          enum: [pat, oauth, none]
+          description: |
+            `oauth` needs the `oauth` object. `none` is accepted only with an
+            intermediary, or when MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM is set.
+        intermediary:
+          $ref: "#/components/schemas/IntermediaryInput"
+        oauth:
+          $ref: "#/components/schemas/OAuthInput"
+    ServerUpdate:
+      type: object
+      required: [displayName, url, credentialKind]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Optional, must equal the id in the path.
+        displayName: {type: string, minLength: 1, maxLength: 100}
+        url: {type: string, format: uri}
+        credentialKind:
+          type: string
+          enum: [pat, oauth, none]
+        oauth:
+          $ref: "#/components/schemas/OAuthInput"
+        intermediary:
+          allOf:
+            - $ref: "#/components/schemas/IntermediaryInput"
+          description: |
+            Omitted or null removes the intermediary and its client secret. The
+            client secret may be left out only when the token URL and the client
+            id are the same as before.
+    OAuthInput:
+      type: object
+      required: [clientId]
+      additionalProperties: false
+      description: |
+        The OAuth client the hub uses to obtain a token for every user of the
+        server (authorization code with PKCE). Register the `redirectUri` that
+        the Server object shows at the authorization server. Without
+        `authorizationUrl` and `tokenUrl` the hub discovers them from the 401
+        answer of the server when the server is saved, and fills `scope` and
+        `resource` from the metadata when they are empty. Changing the client id
+        or the token URL deletes the tokens users stored.
+      properties:
+        authorizationUrl:
+          type: string
+          format: uri
+          description: Give both endpoints or neither.
+        tokenUrl: {type: string, format: uri}
+        clientId: {type: string, minLength: 1, maxLength: 512}
+        clientSecret:
+          type: string
+          format: password
+          maxLength: 4096
+          description: |
+            Written to OpenBao, never returned. Empty means a public client. On
+            update it is kept when left out and the client id and token URL are
+            unchanged; when either changed, send a secret or publicClient.
+        publicClient:
+          type: boolean
+          description: |
+            On update of a server that already uses OAuth, confirms that an
+            empty clientSecret is meant when the client id or token URL changed.
+        scope:
+          type: string
+          maxLength: 512
+          description: Space-separated scopes.
+        resource:
+          type: string
+          format: uri
+          description: RFC 8707 resource indicator sent with the authorization request and the code exchange.
+    OAuthClient:
+      type: object
+      required: [authorizationUrl, tokenUrl, clientId, scope, resource, redirectUri]
+      properties:
+        authorizationUrl: {type: string}
+        tokenUrl: {type: string}
+        clientId: {type: string}
+        scope: {type: string}
+        resource: {type: string}
+        redirectUri:
+          type: string
+          description: Register this redirect URI at the authorization server.
+    OAuthDiscovery:
+      type: object
+      required: [resource, issuer, authorizationUrl, tokenUrl, scopes, registrationUrl]
+      properties:
+        resource: {type: string}
+        issuer: {type: string}
+        authorizationUrl: {type: string}
+        tokenUrl: {type: string}
+        scopes:
+          type: array
+          items: {type: string}
+          description: Scopes of the challenge, or else the ones the metadata lists.
+        registrationUrl:
+          type: string
+          description: Dynamic client registration endpoint when offered. The hub does not use it, register the client by hand.
+    IntermediaryInput:
+      type: object
+      required: [tokenUrl, clientId]
+      additionalProperties: false
+      description: |
+        OAuth 2.0 client credentials of the gateway or reverse proxy in front of the
+        server. The hub sends its access token in `Authorization` and, for a
+        `pat` server, the token of the user in `X-MCP-Credential` with
+        `X-MCP-Credential-Type: user-secret`.
+      properties:
+        tokenUrl:
+          type: string
+          format: uri
+          description: https, unless MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM is set.
+        clientId: {type: string, minLength: 1, maxLength: 512}
+        clientSecret:
+          type: string
+          format: password
+          maxLength: 4096
+          description: Written to OpenBao, never returned. Required when the server has no intermediary yet.
+        scope: {type: string, maxLength: 512}
+        audience: {type: string, maxLength: 512}
+    Intermediary:
+      type: object
+      required: [tokenUrl, clientId, scope, audience]
+      properties:
+        tokenUrl: {type: string}
+        clientId: {type: string}
+        scope: {type: string}
+        audience: {type: string}
+    TestStep:
+      type: object
+      required: [name, status, message, durationMs]
+      properties:
+        name:
+          type: string
+          enum: [dns, tls, intermediary_token, initialize, tools_list]
+        status:
+          type: string
+          enum: [ok, failed, skipped]
+        message:
+          type: string
+          description: What was found, or why it failed, in words.
+        durationMs: {type: integer, format: int64}
+    TestResult:
+      type: object
+      required: [ok, steps, failure, toolCount]
+      properties:
+        ok: {type: boolean}
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/TestStep"
+        failure:
+          type: string
+          description: "The first failure as `<step>: <explanation>`, empty when `ok`."
+        toolCount: {type: integer}
+    Server:
+      type: object
+      required: [id, displayName, url, credentialKind, createdBy, createdAt, updatedAt, role, connected]
+      properties:
+        id: {type: string}
+        displayName: {type: string}
+        url: {type: string}
+        credentialKind:
+          type: string
+          enum: [pat, oauth, none]
+        createdBy: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        role:
+          type: string
+          enum: [none, read, write, destructive]
+          description: The highest role the groups of the caller give on this server.
+        connected:
+          type: boolean
+          description: Whether the caller has stored a credential for this server.
+        groups:
+          description: Names of the groups to create in the identity provider. Present for administrators.
+          type: object
+          required: [read, write, destructive]
+          properties:
+            read: {type: string}
+            write: {type: string}
+            destructive: {type: string}
+        intermediary:
+          allOf:
+            - $ref: "#/components/schemas/Intermediary"
+          description: Present for administrators when the server has an intermediary. The client secret is never returned.
+        oauth:
+          allOf:
+            - $ref: "#/components/schemas/OAuthClient"
+          description: Present for administrators when the server uses OAuth. The client secret is never returned.
+    Credential:
+      type: object
+      required: [kind, connected]
+      properties:
+        kind:
+          type: string
+          enum: [pat, oauth]
+        connected: {type: boolean}
+        updatedAt: {type: string, format: date-time}
+    Connection:
+      type: object
+      required: [serverId, serverName, kind, updatedAt]
+      properties:
+        serverId: {type: string}
+        serverName: {type: string}
+        kind:
+          type: string
+          enum: [pat, oauth]
+        updatedAt: {type: string, format: date-time}
+    CallEntry:
+      type: object
+      required: [id, at, userSub, userName, serverId, tool, class, status, durationMs, requestId, argsSha256]
+      properties:
+        id: {type: integer, format: int64}
+        at: {type: string, format: date-time}
+        userSub: {type: string}
+        userName: {type: string}
+        serverId: {type: string}
+        tool: {type: string}
+        class:
+          type: string
+          description: Empty until tool classes exist.
+        status:
+          type: string
+          description: |
+            `ok`; `denied` (the role of the user is below the class of the tool); `not_connected`, `refresh_failed`,
+            `intermediary_unavailable` (the call did not reach the server); `refused` (the server or its
+            intermediary refused the credentials); `error` (a JSON-RPC error from the server); `unavailable`
+            (the server could not be reached); or `http_<status text>` for another HTTP failure.
+        durationMs: {type: integer, format: int64}
+        requestId: {type: string}
+        argsSha256: {type: string}
+    ToolClass:
+      type: string
+      enum: [read, write, destructive]
+    Tool:
+      type: object
+      required: [name, description, annotations, proposedClass, class, overridden, pending, firstSeen, lastSeen]
+      properties:
+        name: {type: string}
+        description: {type: string}
+        annotations:
+          type: object
+          additionalProperties: true
+        proposedClass:
+          $ref: "#/components/schemas/ToolClass"
+        class:
+          $ref: "#/components/schemas/ToolClass"
+        overridden:
+          type: boolean
+          description: An administrator set the class; annotation changes no longer move it.
+        pending:
+          type: boolean
+          description: The server asks for a lower class that waits for an administrator.
+        firstSeen: {type: string, format: date-time}
+        lastSeen: {type: string, format: date-time}
+    AdminEntry:
+      type: object
+      required: [id, at, actorSub, actorName, action, targetType, targetId, detail]
+      properties:
+        id: {type: integer, format: int64}
+        at: {type: string, format: date-time}
+        actorSub: {type: string}
+        actorName: {type: string}
+        action: {type: string}
+        targetType: {type: string}
+        targetId: {type: string}
+        detail:
+          type: object
+          additionalProperties: true

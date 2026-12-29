@@ -1,0 +1,278 @@
+<h1 class="visually-hidden">
+  @if (editing()) {
+    <ng-container i18n="@@form.editTitle">Edit server</ng-container>
+  } @else {
+    <ng-container i18n="@@form.addTitle">Add server</ng-container>
+  }
+</h1>
+
+@if (loading()) {
+  <app-loading />
+} @else if (loadError()) {
+  <app-load-error [message]="loadError()" (retry)="load()" />
+} @else {
+  @let f = form();
+  <p class="lead" i18n="@@form.lead">
+    Any MCP server with a Streamable HTTP endpoint. After saving you get the group names to create
+    and the connection test.
+  </p>
+  <section class="editor" aria-labelledby="form-title">
+    <h2 id="form-title">
+      @if (editing()) {
+        <ng-container i18n="@@form.editHeading">Edit server</ng-container>
+        <code class="muted">{{ f.id }}</code>
+      } @else {
+        <ng-container i18n="@@form.addHeading">Add server</ng-container>
+      }
+    </h2>
+    <form class="form" (ngSubmit)="save()" autocomplete="off" novalidate>
+      <h3 class="section-title" i18n="@@form.sectionServer">Server</h3>
+      <div class="field">
+        <label for="srv-id" i18n="@@form.id">Identifier</label>
+        <input
+          id="srv-id"
+          name="id"
+          type="text"
+          aria-describedby="srv-id-hint"
+          [(ngModel)]="f.id"
+          [disabled]="editing()"
+        />
+        <p id="srv-id-hint" class="hint" i18n="@@form.idHint">
+          Fixed after creation: the group names in your identity provider are built from it, for
+          example mcp-{{ f.id || 'id' }}-read.
+        </p>
+      </div>
+      <div class="field">
+        <label for="srv-name" i18n="@@form.name">Name</label>
+        <input
+          id="srv-name"
+          name="displayName"
+          type="text"
+          maxlength="100"
+          [(ngModel)]="f.displayName"
+        />
+      </div>
+      <div class="field wide">
+        <label for="srv-url" i18n="@@form.url">Address of the MCP endpoint</label>
+        <input
+          id="srv-url"
+          name="url"
+          type="url"
+          aria-describedby="srv-url-hint"
+          [(ngModel)]="f.url"
+        />
+        <p id="srv-url-hint" class="hint" i18n="@@form.urlHint">
+          Streamable HTTP. Must be reachable from the hub.
+        </p>
+      </div>
+
+      <h3 class="section-title" i18n="@@form.sectionCredential">Credentials of users</h3>
+      <fieldset class="field wide">
+        <legend i18n="@@form.credentialLegend">How each user signs in to the server</legend>
+        <label class="choice">
+          <input type="radio" name="kind" value="pat" [(ngModel)]="f.credentialKind" />
+          <span i18n="@@form.kindPat">Personal access token, pasted by each user</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="kind" value="oauth" [(ngModel)]="f.credentialKind" />
+          <span i18n="@@form.kindOauth">OAuth, each user consents once</span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="kind" value="none" [(ngModel)]="f.credentialKind" />
+          <span i18n="@@form.kindNone">None (only with an intermediary)</span>
+        </label>
+        @if (editing()) {
+          <p class="hint" i18n="@@form.kindChangeHint">
+            Changing the kind deletes the credentials users stored for this server.
+          </p>
+        }
+      </fieldset>
+
+      @if (f.credentialKind === 'oauth') {
+        <div class="mode-box">
+          <div class="field wide">
+            <span class="legend" i18n="@@form.oauthClient">OAuth client</span>
+            @if (redirectUri()) {
+              <p class="hint">
+                <ng-container i18n="@@form.redirectRegister"
+                  >Register this redirect URI at the authorization server:</ng-container
+                >
+                <code>{{ redirectUri() }}</code>
+              </p>
+            } @else {
+              <p class="hint" i18n="@@form.redirectAfterSave">
+                After saving, the server page shows the redirect URI to register at the
+                authorization server.
+              </p>
+            }
+          </div>
+          <div class="field wide">
+            <div class="actions">
+              <button
+                mat-flat-button
+                type="button"
+                class="quiet"
+                [disabled]="discovering() || !f.url"
+                (click)="discover()"
+              >
+                @if (discovering()) {
+                  <ng-container i18n="@@form.discovering">Looking...</ng-container>
+                } @else {
+                  <ng-container i18n="@@form.discover">Discover endpoints</ng-container>
+                }
+              </button>
+            </div>
+            <p class="hint" i18n="@@form.discoverHint">
+              Asks the server for its 401 challenge. Leave the endpoints empty and the hub does it
+              when you save.
+            </p>
+          </div>
+          <div class="field wide">
+            <label for="oa-auth" i18n="@@form.authorizationUrl">Authorization URL</label>
+            <input
+              id="oa-auth"
+              name="oAuthAuthorizationUrl"
+              type="url"
+              [(ngModel)]="f.oauth.authorizationUrl"
+            />
+          </div>
+          <div class="field wide">
+            <label for="oa-token" i18n="@@form.oauthTokenUrl">Token URL</label>
+            <input id="oa-token" name="oAuthTokenUrl" type="url" [(ngModel)]="f.oauth.tokenUrl" />
+          </div>
+          <div class="field">
+            <label for="oa-client" i18n="@@form.clientId">Client identifier</label>
+            <input id="oa-client" name="oAuthClientId" type="text" [(ngModel)]="f.oauth.clientId" />
+          </div>
+          <div class="field">
+            <label for="oa-secret" i18n="@@form.clientSecret">Client secret</label>
+            <input
+              id="oa-secret"
+              name="oAuthClientSecret"
+              type="password"
+              autocomplete="new-password"
+              aria-describedby="oa-secret-hint"
+              [(ngModel)]="f.oauth.clientSecret"
+            />
+            <p id="oa-secret-hint" class="hint">
+              @if (editing()) {
+                <ng-container i18n="@@form.secretKeep"
+                  >Leave empty to keep the stored secret.</ng-container
+                >
+              } @else {
+                <ng-container i18n="@@form.secretPublic">Empty for a public client.</ng-container>
+              }
+            </p>
+          </div>
+          <label class="choice wide">
+            <input type="checkbox" name="oAuthPublic" [(ngModel)]="f.oauth.publicClient" />
+            <span i18n="@@form.publicClient"
+              >Public client: no secret is meant (needed when you change the client identifier or
+              token URL and send no secret)</span
+            >
+          </label>
+          <div class="field">
+            <label for="oa-scope" i18n="@@form.scope">Scope (optional)</label>
+            <input id="oa-scope" name="oAuthScope" type="text" [(ngModel)]="f.oauth.scope" />
+          </div>
+          <div class="field">
+            <label for="oa-resource" i18n="@@form.resource">Resource indicator (optional)</label>
+            <input
+              id="oa-resource"
+              name="oAuthResource"
+              type="url"
+              [(ngModel)]="f.oauth.resource"
+            />
+          </div>
+        </div>
+      }
+
+      <h3 class="section-title" i18n="@@form.sectionIntermediary">Intermediary</h3>
+      <label class="choice wide">
+        <input type="checkbox" name="useIntermediary" [(ngModel)]="f.useIntermediary" />
+        <span i18n="@@form.useIntermediary"
+          >The server is behind a gateway that issues the hub a token (OAuth client
+          credentials)</span
+        >
+      </label>
+      @if (f.useIntermediary) {
+        <div class="mode-box">
+          <div class="field wide">
+            <label for="im-token" i18n="@@form.intermediaryTokenUrl">Token address</label>
+            <input
+              id="im-token"
+              name="iTokenUrl"
+              type="url"
+              [(ngModel)]="f.intermediary.tokenUrl"
+            />
+          </div>
+          <div class="field">
+            <label for="im-client" i18n="@@form.intermediaryClientId">Client identifier</label>
+            <input
+              id="im-client"
+              name="iClientId"
+              type="text"
+              [(ngModel)]="f.intermediary.clientId"
+            />
+          </div>
+          <div class="field">
+            <label for="im-secret" i18n="@@form.intermediarySecret">Client secret</label>
+            <input
+              id="im-secret"
+              name="iClientSecret"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="f.intermediary.clientSecret"
+            />
+            @if (editing()) {
+              <p class="hint" i18n="@@form.secretKeep2">Leave empty to keep the stored secret.</p>
+            }
+          </div>
+          <div class="field">
+            <label for="im-scope" i18n="@@form.intermediaryScope">Scope (optional)</label>
+            <input id="im-scope" name="iScope" type="text" [(ngModel)]="f.intermediary.scope" />
+          </div>
+          <div class="field">
+            <label for="im-audience" i18n="@@form.audience">Audience (optional)</label>
+            <input
+              id="im-audience"
+              name="iAudience"
+              type="text"
+              [(ngModel)]="f.intermediary.audience"
+            />
+          </div>
+        </div>
+      } @else if (editing()) {
+        <p class="hint wide" i18n="@@form.removesIntermediary">
+          Saving without an intermediary removes the one stored now, with its client secret.
+        </p>
+      }
+
+      @if (error()) {
+        <div class="wide">
+          <app-state kind="error">{{ error() }}</app-state>
+        </div>
+      }
+      @if (note()) {
+        <div class="wide">
+          <app-state kind="info">{{ note() }}</app-state>
+        </div>
+      }
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="saving()">
+          @if (saving()) {
+            <ng-container i18n="@@form.saving">Saving...</ng-container>
+          } @else {
+            <ng-container i18n="@@form.save">Save</ng-container>
+          }
+        </button>
+        <a
+          mat-stroked-button
+          [routerLink]="editing() ? ['/servers', f.id] : ['/servers']"
+          i18n="@@form.cancel"
+          >Cancel</a
+        >
+      </div>
+    </form>
+  </section>
+}
