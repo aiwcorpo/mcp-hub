@@ -38,7 +38,7 @@ services:
     restart: unless-stopped
 
   openbao:
-    image: openbao/openbao:2.7.2@sha256:5046911075e137e154ce49ab051502f4ec7cf367d484ae4a4dce665d9b90561f
+    image: openbao/openbao:2.7.4@sha256:6e7c059d654591ae0bc342e9d86d7f8e8c63ecc3353d1b7ea9087da302969908
     pull_policy: ${PULL_POLICY:-missing}
     entrypoint: ["bao"]
     command: ["server", "-config=/openbao/config/openbao.hcl"]
@@ -136,7 +136,7 @@ services:
 
   keycloak:
     profiles: [idp]
-    image: quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332
+    image: quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     pull_policy: ${PULL_POLICY:-missing}
     entrypoint: ["/bin/bash", "-c"]
     # The database password and the password of the temporary master admin come
