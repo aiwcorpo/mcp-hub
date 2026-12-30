@@ -23,7 +23,7 @@ import (
 const (
 	oauthClientID     = "hub-client"
 	oauthClientSecret = "hub-client-secret"
-	oauthRedirect     = "https://hub.test/oauth/callback"
+	oauthRedirect     = "https://hub.test/oauth/callback/ossys"
 )
 
 // portal is a browser with a portal session, made without the OIDC dance.
@@ -96,7 +96,7 @@ func (p *portal) connect(t *testing.T, serverID string, stub *httptest.Server) *
 func (p *portal) callback(t *testing.T, location string) *http.Response {
 	t.Helper()
 	u, err := url.Parse(location)
-	if err != nil || u.Path != "/oauth/callback" {
+	if err != nil || !strings.HasPrefix(u.Path, "/oauth/callback/") {
 		t.Fatalf("authorization server redirected to %q", location)
 	}
 	req, _ := http.NewRequest(http.MethodGet, p.h.srv.URL+u.RequestURI(), nil)
@@ -118,10 +118,14 @@ type oauthEnv struct {
 	adminTok, readerTok string
 }
 
-func newOAuthEnv(t *testing.T, expiresIn int) *oauthEnv {
+func newOAuthEnv(t *testing.T, expiresIn int, tune ...func(*oauthstub.Config)) *oauthEnv {
 	t.Helper()
 	h := newHub(t, sampleUpstream(), true)
-	stub := oauthstub.New(oauthstub.Config{ClientID: oauthClientID, ClientSecret: oauthClientSecret, RedirectURI: oauthRedirect, ExpiresIn: expiresIn, Scope: "mcp.read"})
+	stubCfg := oauthstub.Config{ClientID: oauthClientID, ClientSecret: oauthClientSecret, RedirectURI: oauthRedirect, ExpiresIn: expiresIn, Scope: "mcp.read"}
+	for _, f := range tune {
+		f(&stubCfg)
+	}
+	stub := oauthstub.New(stubCfg)
 	as := httptest.NewServer(stub)
 	t.Cleanup(as.Close)
 	e := &oauthEnv{h: h, stub: stub, as: as, adminTok: h.token(t, "hub-admin", "mcp-admin"), readerTok: h.token(t, "hub-reader", "mcp-ossys-write")}
@@ -138,6 +142,9 @@ func newOAuthEnv(t *testing.T, expiresIn int) *oauthEnv {
 		t.Fatal("the client secret came back in the response")
 	}
 	cfg, _ := body["oauth"].(map[string]any)
+	if cfg["issuer"] != as.URL || cfg["issParameterSupported"] != stubCfg.IssParameter {
+		t.Fatalf("discovered issuer = %v %v", cfg["issuer"], cfg["issParameterSupported"])
+	}
 	if cfg["authorizationUrl"] != as.URL+"/authorize" || cfg["tokenUrl"] != as.URL+"/token" || cfg["resource"] != as.URL+"/mcp" ||
 		cfg["scope"] != "mcp.read" || cfg["redirectUri"] != oauthRedirect {
 		t.Fatalf("discovered configuration = %v", cfg)
@@ -340,12 +347,12 @@ func TestOAuthCallbackIsBoundToTheSession(t *testing.T) {
 		t.Fatalf("a refused callback stored something: %+v %v", e.stub.Stats(), e.h.vault.Paths())
 	}
 
-	req, _ := http.NewRequest(http.MethodGet, e.h.srv.URL+"/oauth/callback?state=made-up&code=x", nil)
+	req, _ := http.NewRequest(http.MethodGet, e.h.srv.URL+"/oauth/callback/ossys?state=made-up&code=x", nil)
 	req.Header.Set("Cookie", "__Host-mcp_hub_session="+e.reader.cookie)
 	if resp, err := noRedirect.Do(req); err != nil || resp.StatusCode != http.StatusBadRequest {
 		t.Fatalf("callback with an unknown state: %v %v", resp, err)
 	}
-	req, _ = http.NewRequest(http.MethodGet, e.h.srv.URL+"/oauth/callback?state=made-up&code=x", nil)
+	req, _ = http.NewRequest(http.MethodGet, e.h.srv.URL+"/oauth/callback/ossys?state=made-up&code=x", nil)
 	if resp, err := noRedirect.Do(req); err != nil || resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("callback without a session: %v %v", resp, err)
 	}
@@ -478,5 +485,148 @@ func TestOAuthManualEndpointsAndClientChange(t *testing.T) {
 		"oauth": map[string]any{"clientId": "x", "tokenUrl": e.as.URL + "/token"},
 	}); status != http.StatusUnprocessableEntity {
 		t.Fatalf("one endpoint without the other = %d %v", status, body)
+	}
+}
+
+func TestOAuthCallbackOfAnotherServerIsRefused(t *testing.T) {
+	e := newOAuthEnv(t, 3600)
+	_, body := e.reader.do(t, http.MethodPost, "/api/v1/servers/ossys/oauth/authorize", nil)
+	toAS, err := noRedirect.Get(body["authorizationUrl"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	toAS.Body.Close()
+	u, _ := url.Parse(toAS.Header.Get("Location"))
+	if u.Path != "/oauth/callback/ossys" {
+		t.Fatalf("redirect path = %q, want the per-server one", u.Path)
+	}
+
+	other := *u
+	other.Path = "/oauth/callback/sample"
+	if resp := e.reader.callback(t, other.String()); resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("callback on the redirect URI of another server = %d, want 400", resp.StatusCode)
+	}
+	if e.stub.Stats().CodeGrants != 0 || e.connected(t, e.reader) {
+		t.Fatalf("a response on another server's redirect URI was exchanged: %+v", e.stub.Stats())
+	}
+	// The refused attempt spent the state.
+	if resp := e.reader.callback(t, u.String()); resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("callback after a refused attempt = %d, want 400", resp.StatusCode)
+	}
+
+	// The old shared path no longer exists.
+	req, _ := http.NewRequest(http.MethodGet, e.h.srv.URL+"/oauth/callback?state=x&code=y", nil)
+	req.Header.Set("Cookie", "__Host-mcp_hub_session="+e.reader.cookie)
+	if resp, err := noRedirect.Do(req); err != nil || resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("shared callback path: %v %v", resp, err)
+	}
+}
+
+func TestOAuthIssuerChecks(t *testing.T) {
+	advertised := func(c *oauthstub.Config) { c.IssParameter = true }
+
+	t.Run("correct iss connects", func(t *testing.T) {
+		e := newOAuthEnv(t, 3600, advertised)
+		cb := e.reader.connect(t, "ossys", e.as)
+		if cb.Header.Get("Location") != "/connections/ossys?oauth=connected" || !e.connected(t, e.reader) {
+			t.Fatalf("callback = %q", cb.Header.Get("Location"))
+		}
+		if e.stub.Stats().CodeGrants != 1 {
+			t.Fatalf("stats = %+v", e.stub.Stats())
+		}
+	})
+	t.Run("wrong iss is refused before the exchange", func(t *testing.T) {
+		e := newOAuthEnv(t, 3600, advertised)
+		e.stub.SetIssuer("https://other-as.test")
+		cb := e.reader.connect(t, "ossys", e.as)
+		if cb.Header.Get("Location") != "/connections/ossys?oauth=failed" {
+			t.Fatalf("callback = %q", cb.Header.Get("Location"))
+		}
+		if e.stub.Stats().CodeGrants != 0 || e.connected(t, e.reader) {
+			t.Fatalf("a response from another issuer was exchanged: %+v", e.stub.Stats())
+		}
+	})
+	t.Run("missing iss is refused when the server announced it", func(t *testing.T) {
+		e := newOAuthEnv(t, 3600, advertised)
+		e.stub.OmitIssuer(true)
+		cb := e.reader.connect(t, "ossys", e.as)
+		if cb.Header.Get("Location") != "/connections/ossys?oauth=failed" || e.stub.Stats().CodeGrants != 0 {
+			t.Fatalf("callback = %q, %+v", cb.Header.Get("Location"), e.stub.Stats())
+		}
+	})
+	t.Run("wrong iss on an error response is refused too", func(t *testing.T) {
+		e := newOAuthEnv(t, 3600, advertised)
+		e.stub.SetIssuer("https://other-as.test")
+		e.stub.DenyNextAuthorization()
+		cb := e.reader.connect(t, "ossys", e.as)
+		if cb.Header.Get("Location") != "/connections/ossys?oauth=failed" {
+			t.Fatalf("callback = %q", cb.Header.Get("Location"))
+		}
+	})
+	t.Run("no iss is accepted when nothing was announced", func(t *testing.T) {
+		e := newOAuthEnv(t, 3600)
+		cb := e.reader.connect(t, "ossys", e.as)
+		if cb.Header.Get("Location") != "/connections/ossys?oauth=connected" {
+			t.Fatalf("callback = %q", cb.Header.Get("Location"))
+		}
+	})
+	t.Run("a stored issuer is compared even when not announced", func(t *testing.T) {
+		e := newOAuthEnv(t, 3600)
+		e.stub.SetIssuer("https://other-as.test")
+		cb := e.reader.connect(t, "ossys", e.as)
+		if cb.Header.Get("Location") != "/connections/ossys?oauth=failed" || e.stub.Stats().CodeGrants != 0 {
+			t.Fatalf("callback = %q, %+v", cb.Header.Get("Location"), e.stub.Stats())
+		}
+	})
+	t.Run("the issuer can be edited", func(t *testing.T) {
+		e := newOAuthEnv(t, 3600)
+		e.stub.SetIssuer("https://as.example.invalid")
+		status, body := e.h.api(t, e.adminTok, http.MethodPut, "/api/v1/servers/ossys", map[string]any{
+			"displayName": "OAuth system", "url": e.as.URL + "/mcp", "credentialKind": "oauth",
+			"oauth": map[string]any{
+				"authorizationUrl": e.as.URL + "/authorize", "tokenUrl": e.as.URL + "/token", "clientId": oauthClientID,
+				"issuer": "https://as.example.invalid", "scope": "mcp.read", "resource": e.as.URL + "/mcp",
+			},
+		})
+		if status != http.StatusOK || body["oauth"].(map[string]any)["issuer"] != "https://as.example.invalid" {
+			t.Fatalf("update = %d %v", status, body)
+		}
+		if cb := e.reader.connect(t, "ossys", e.as); cb.Header.Get("Location") != "/connections/ossys?oauth=connected" {
+			t.Fatalf("callback = %q", cb.Header.Get("Location"))
+		}
+	})
+	t.Run("an issuer with a query is rejected", func(t *testing.T) {
+		e := newOAuthEnv(t, 3600)
+		status, _ := e.h.api(t, e.adminTok, http.MethodPut, "/api/v1/servers/ossys", map[string]any{
+			"displayName": "OAuth system", "url": e.as.URL + "/mcp", "credentialKind": "oauth",
+			"oauth": map[string]any{"tokenUrl": e.as.URL + "/token", "authorizationUrl": e.as.URL + "/authorize", "clientId": oauthClientID, "issuer": e.as.URL + "/?x=1"},
+		})
+		if status != http.StatusUnprocessableEntity {
+			t.Fatalf("update with a bad issuer = %d", status)
+		}
+	})
+}
+
+func TestOAuthServerEditedWithoutDeletionLosesTheConnection(t *testing.T) {
+	e := newOAuthEnv(t, 3600)
+	e.reader.connect(t, "ossys", e.as)
+	if !e.connected(t, e.reader) {
+		t.Fatal("not connected")
+	}
+	// An edit that bypasses the handler, as a race with it would: the stored
+	// binding alone must stop the token from being used.
+	srv, err := e.h.st.GetServer(t.Context(), "ossys")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.URL = "https://elsewhere.test/mcp"
+	if _, err := e.h.st.UpdateServer(t.Context(), srv, store.AdminEntry{}); err != nil {
+		t.Fatal(err)
+	}
+	if e.connected(t, e.reader) {
+		t.Fatal("still connected after the origin changed under the token")
+	}
+	if paths := e.h.vault.Paths(); len(paths) != 1 || paths[0] != "oauth-client/ossys" {
+		t.Fatalf("vault paths = %v, want only the client secret", paths)
 	}
 }

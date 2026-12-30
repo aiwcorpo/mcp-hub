@@ -93,6 +93,15 @@ export class ServerFormPage implements OnInit {
       if (f.oauth.resource.trim() === '') {
         f.oauth.resource = found.resource;
       }
+      // An issuer the administrator typed is the one iss is checked against;
+      // discovery must not replace it, and its announcement only counts for
+      // the issuer it was made for.
+      if (f.oauth.issuer.trim() === '') {
+        f.oauth.issuer = found.issuer;
+      }
+      if (f.oauth.issuer.trim() === found.issuer) {
+        f.oauth.issParameterSupported = found.issParameterSupported;
+      }
       // The fields were filled in place; a new object makes the OnPush template read them again.
       this.form.set({ ...f });
       const issuer = found.issuer;

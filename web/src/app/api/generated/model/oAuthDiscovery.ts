@@ -12,6 +12,10 @@
 export interface OAuthDiscovery { 
     resource: string;
     issuer: string;
+    /**
+     * The metadata announces authorization_response_iss_parameter_supported (RFC 9207).
+     */
+    issParameterSupported: boolean;
     authorizationUrl: string;
     tokenUrl: string;
     /**

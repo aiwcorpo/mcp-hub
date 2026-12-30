@@ -8,7 +8,7 @@ import (
 
 // SecretSource reads the client secret of a server's intermediary.
 type SecretSource interface {
-	GetIntermediarySecret(ctx context.Context, serverID string) (string, error)
+	GetIntermediarySecret(ctx context.Context, srv store.Server) (string, error)
 }
 
 // Service gives the token of the intermediary configured on a server.
@@ -21,7 +21,7 @@ func (s *Service) config(ctx context.Context, srv store.Server) (Config, error) 
 	if !srv.Intermediary.Enabled() {
 		return Config{}, ErrNotConfigured
 	}
-	secret, err := s.Secrets.GetIntermediarySecret(ctx, srv.ID)
+	secret, err := s.Secrets.GetIntermediarySecret(ctx, srv)
 	if err != nil {
 		return Config{}, err
 	}

@@ -25,7 +25,7 @@ func (noTokens) Fresh(context.Context, store.Server) (intermediary.Token, error)
 
 type noPATs struct{}
 
-func (noPATs) GetPAT(context.Context, string, string) (string, error) { return "", nil }
+func (noPATs) GetPAT(context.Context, string, store.Server) (string, error) { return "", nil }
 
 func tester(t *testing.T, o netguard.Options) *conntest.Tester {
 	t.Helper()

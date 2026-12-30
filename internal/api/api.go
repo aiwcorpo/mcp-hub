@@ -46,6 +46,9 @@ type API struct {
 	Calls          *calllog.Recorder
 	GroupPrefix    string
 	AllowPlainHTTP bool
+	// PublicClientID is the client id AI clients sign in with, shown in the
+	// portal snippets. Empty without an IdP.
+	PublicClientID string
 	// Guard refuses servers and token endpoints at addresses the hub may not
 	// connect to, so that the mistake shows when they are saved. Nil skips the check.
 	Guard        *netguard.Policy
@@ -107,7 +110,7 @@ func (a *API) Register(mux *http.ServeMux) {
 		h := r.handler
 		mux.HandleFunc(r.Method+" "+r.Path, func(w http.ResponseWriter, req *http.Request) { h(a, w, req) })
 	}
-	mux.HandleFunc("GET "+oauth.CallbackPath, a.handleCallback)
+	mux.HandleFunc("GET "+oauth.CallbackPath+"/{id}", a.handleCallback)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not_found", "no such API route")
 	})

@@ -31,13 +31,14 @@ type sessionBody struct {
 	LoginURL               string    `json:"loginUrl"`
 	LocalLogin             bool      `json:"localLogin"`
 	AllowPlainHTTPUpstream bool      `json:"allowPlainHttpUpstream"`
+	PublicClientID         string    `json:"publicClientId,omitempty"`
 	CSRFToken              string    `json:"csrfToken,omitempty"`
 	ExpiresAt              time.Time `json:"expiresAt,omitzero"`
 	User                   *userBody `json:"user,omitempty"`
 }
 
 func (a *API) getSession(w http.ResponseWriter, r *http.Request) {
-	out := sessionBody{LoginURL: "/auth/login", LocalLogin: a.Login.LocalLoginEnabled(), AllowPlainHTTPUpstream: a.AllowPlainHTTP}
+	out := sessionBody{LoginURL: "/auth/login", LocalLogin: a.Login.LocalLoginEnabled(), AllowPlainHTTPUpstream: a.AllowPlainHTTP, PublicClientID: a.PublicClientID}
 	if p, sess, err := a.Login.Authenticate(r); err == nil {
 		out.Authenticated = true
 		out.CSRFToken = sess.CSRFToken
@@ -100,14 +101,14 @@ func (a *API) toBody(s store.Server, p *access.Principal, connected map[string]b
 			b.Intermediary = &intermediaryBody{TokenURL: i.TokenURL, ClientID: i.ClientID, Scope: i.Scope, Audience: i.Audience}
 		}
 		if s.OAuth.Enabled() {
-			b.OAuth = a.oauthBody(s.OAuth)
+			b.OAuth = a.oauthBody(s.ID, s.OAuth)
 		}
 	}
 	return b
 }
 
 func (a *API) connectedSet(r *http.Request, p *access.Principal) (map[string]bool, error) {
-	refs, err := a.Store.ListUserCredentialRefs(r.Context(), p.Subject)
+	refs, err := a.Creds.Connections(r.Context(), p.Subject)
 	if err != nil {
 		return nil, err
 	}
@@ -227,7 +228,7 @@ func (a *API) createServer(w http.ResponseWriter, r *http.Request) {
 	if srv.Intermediary.Enabled() {
 		// The secret goes in after the row, because the secret of an existing
 		// server with the same id must not be overwritten by a create that fails.
-		if err := a.Creds.PutIntermediarySecret(r.Context(), srv.ID, in.Intermediary.ClientSecret); err != nil {
+		if err := a.Creds.PutIntermediarySecret(r.Context(), created, in.Intermediary.ClientSecret); err != nil {
 			_ = a.Store.DeleteServer(r.Context(), srv.ID, a.audit(p, "server.create_rolled_back", srv.ID, nil))
 			a.serverError(w, r, err)
 			return
@@ -235,7 +236,7 @@ func (a *API) createServer(w http.ResponseWriter, r *http.Request) {
 		a.forgetToken(srv.ID)
 	}
 	if srv.OAuth.Enabled() {
-		if err := a.Creds.PutOAuthClientSecret(r.Context(), srv.ID, in.OAuth.ClientSecret); err != nil {
+		if err := a.Creds.PutOAuthClientSecret(r.Context(), created, in.OAuth.ClientSecret); err != nil {
 			_ = a.Store.DeleteServer(r.Context(), srv.ID, a.audit(p, "server.create_rolled_back", srv.ID, nil))
 			a.serverError(w, r, err)
 			return
@@ -279,6 +280,11 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 	if f, msg := a.validateAddresses(r, in); f != "" {
 		invalidField(w, f, msg)
 		return
+	}
+	if old.CredentialKind == store.KindOAuth && old.OAuth.Issuer != "" && (in.OAuth == nil || in.OAuth.Issuer == "") {
+		// A client that predates the field sends it empty. The edit is
+		// audited, the log says what protection it dropped.
+		a.Log.Warn("oauth: issuer check removed by a server update", "server", id)
 	}
 	newInter := in.Intermediary.store()
 	var newOAuth store.OAuth
@@ -381,7 +387,7 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 	if newSecret != "" {
 		// Written only after the row is committed, so a failed update never
 		// leaves the new secret next to the old token URL.
-		if err := a.Creds.PutIntermediarySecret(r.Context(), id, newSecret); err != nil {
+		if err := a.Creds.PutIntermediarySecret(r.Context(), updated, newSecret); err != nil {
 			a.forgetToken(id)
 			a.serverError(w, r, err)
 			return
@@ -392,7 +398,7 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		// A changed client takes its secret from this request, an empty one
 		// meaning a public client; an unchanged client keeps its secret unless
 		// a new one is sent.
-		if err := a.Creds.PutOAuthClientSecret(r.Context(), id, in.OAuth.ClientSecret); err != nil {
+		if err := a.Creds.PutOAuthClientSecret(r.Context(), updated, in.OAuth.ClientSecret); err != nil {
 			a.serverError(w, r, err)
 			return
 		}
@@ -553,7 +559,7 @@ func (a *API) putCredential(w http.ResponseWriter, r *http.Request) {
 		invalidField(w, "token", err.Error())
 		return
 	}
-	if err := a.Creds.PutPAT(r.Context(), p.Subject, s.ID, in.Token); err != nil {
+	if err := a.Creds.PutPAT(r.Context(), p.Subject, s, in.Token); err != nil {
 		a.serverError(w, r, err)
 		return
 	}
@@ -598,7 +604,7 @@ func (a *API) listConnections(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	refs, err := a.Store.ListUserCredentialRefs(r.Context(), p.Subject)
+	refs, err := a.Creds.Connections(r.Context(), p.Subject)
 	if err != nil {
 		a.serverError(w, r, err)
 		return

@@ -52,18 +52,20 @@ func TestLoadOIDC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !c.OIDC.Enabled() || c.OIDC.Issuer != "https://idp.corp.test/realm" || c.OIDC.Audience != "portal" || c.PublicURL != "https://hub.corp.test" {
+	if !c.OIDC.Enabled() || c.OIDC.Issuer != "https://idp.corp.test/realm" || c.OIDC.Audience != "portal" || c.PublicURL != "https://hub.corp.test" ||
+		c.OIDC.PublicClientID != "mcp-hub-cli" {
 		t.Fatalf("oidc = %+v, public = %q", c.OIDC, c.PublicURL)
 	}
 
 	c, err = Load(env(base(map[string]string{
 		"MCP_HUB_PUBLIC_URL": "https://hub.corp.test", "MCP_HUB_OIDC_ISSUER": "https://i.test", "MCP_HUB_OIDC_CLIENT_ID": "p",
 		"MCP_HUB_OIDC_CLIENT_SECRET": "s", "MCP_HUB_OIDC_AUDIENCE": "mcp-hub", "MCP_HUB_GROUPS_CLAIM": "roles", "MCP_HUB_GROUP_PREFIX": "x-",
+		"MCP_HUB_OIDC_PUBLIC_CLIENT_ID": "ai-clients",
 	})))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.OIDC.Audience != "mcp-hub" || c.OIDC.GroupsClaim != "roles" || c.OIDC.GroupPrefix != "x-" {
+	if c.OIDC.Audience != "mcp-hub" || c.OIDC.GroupsClaim != "roles" || c.OIDC.GroupPrefix != "x-" || c.OIDC.PublicClientID != "ai-clients" {
 		t.Fatalf("oidc = %+v", c.OIDC)
 	}
 }

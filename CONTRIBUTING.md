@@ -28,7 +28,7 @@ Tests that need Postgres or OpenBao read `MCP_HUB_TEST_DATABASE_URL` and `MCP_HU
 
 ## Development stack
 
-`make up` starts the project `mcp-hub-dev` with the `idp` profile and `compose.dev.yaml`, the app on `https://127.0.0.1:9443`. The sample MCP server and the intermediary stub run in it. `make down` stops the stack and keeps the volumes.
+`make up` starts the project `mcp-hub-dev` with the `idp` profile and `compose.dev.yaml`, the app on `https://127.0.0.1:9443`. The sample MCP server and the intermediary stub run in it. `make down` stops the stack and keeps the volumes. `scripts/quickstart.sh` registers the sample server and calls it as hub-reader, once allowed and once refused; `MCP_HUB_BASE` points it at another address.
 
 The certificate is self-signed, so use `curl -k`. Every secret in `compose.dev.yaml` and in `deploy/keycloak-dev/mcp-hub-realm.json` is a development value. `npm start` in `web/` serves the portal on port 18731 and proxies `/api`, `/auth` and `/oauth` to the development stack; `make web` builds it into the embed directory.
 

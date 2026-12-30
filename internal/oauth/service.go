@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -21,7 +20,10 @@ import (
 )
 
 const (
-	// CallbackPath is the redirect URI path registered at the authorization server.
+	// CallbackPath is the prefix of the redirect URI of a server, which is
+	// CallbackPath + "/" + server id. Each server has its own, so that a
+	// response meant for another authorization server cannot be replayed on
+	// this one (RFC 9207, mix-up attacks).
 	CallbackPath = "/oauth/callback"
 
 	flowTTL    = 10 * time.Minute
@@ -49,6 +51,12 @@ var (
 	// ErrBadFlow means the state of a callback is unknown, expired, used or
 	// belongs to another session.
 	ErrBadFlow = errors.New("unknown or expired authorization state")
+	// ErrIssuerMismatch means the authorization response named an issuer other
+	// than the one stored for the server (RFC 9207).
+	ErrIssuerMismatch = errors.New("the authorization response came from another issuer")
+	// ErrIssuerMissing means the authorization server announced that it adds
+	// iss to its responses and this one has none (RFC 9207).
+	ErrIssuerMissing = errors.New("the authorization response has no iss parameter")
 	// ErrSuperseded means the server or the connection changed while a token
 	// was being obtained, so the token was discarded.
 	ErrSuperseded = errors.New("the connection changed while the token was being obtained")
@@ -66,6 +74,11 @@ type Flow struct {
 	verifier string
 	expires  time.Time
 }
+
+// Started returns the server as it was when the flow began. The response of
+// the authorization server answers the request that was made then, so it is
+// checked against these settings and not against a row edited since.
+func (f Flow) Started() store.Server { return f.started }
 
 // Service runs the connect flow and keeps the tokens of users fresh.
 type Service struct {
@@ -100,8 +113,35 @@ func (s *Service) now() time.Time {
 	return time.Now()
 }
 
-// RedirectURL is where authorization servers send the user back.
-func (s *Service) RedirectURL() string { return s.PublicURL + CallbackPath }
+// RedirectURL is where the authorization server of a server sends the user back.
+func (s *Service) RedirectURL(serverID string) string {
+	return s.PublicURL + CallbackPath + "/" + serverID
+}
+
+// CheckIssuer applies RFC 9207 to the iss parameter of an authorization
+// response (success or error). present says whether the response had one. A
+// stored issuer must match exactly; when the authorization server announced
+// authorization_response_iss_parameter_supported, the parameter is required.
+func CheckIssuer(srv store.Server, iss string, present bool) error {
+	if srv.OAuth.IssParameterSupported && srv.OAuth.Issuer == "" {
+		// Nothing to compare with: accepting any value would make the
+		// requirement meaningless.
+		return ErrIssuerMismatch
+	}
+	if !present {
+		if srv.OAuth.IssParameterSupported {
+			return ErrIssuerMissing
+		}
+		return nil
+	}
+	if iss == "" {
+		return ErrIssuerMismatch
+	}
+	if srv.OAuth.Issuer != "" && iss != srv.OAuth.Issuer {
+		return ErrIssuerMismatch
+	}
+	return nil
+}
 
 func randomState() string {
 	b := make([]byte, 24)
@@ -112,7 +152,7 @@ func randomState() string {
 }
 
 func (s *Service) config(ctx context.Context, srv store.Server) (*oauth2.Config, error) {
-	secret, err := s.Creds.GetOAuthClientSecret(ctx, srv.ID)
+	secret, err := s.Creds.GetOAuthClientSecret(ctx, srv)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +161,7 @@ func (s *Service) config(ctx context.Context, srv store.Server) (*oauth2.Config,
 		style = oauth2.AuthStyleInParams
 	}
 	return &oauth2.Config{
-		ClientID: srv.OAuth.ClientID, ClientSecret: secret, RedirectURL: s.RedirectURL(),
+		ClientID: srv.OAuth.ClientID, ClientSecret: secret, RedirectURL: s.RedirectURL(srv.ID),
 		Scopes:   strings.Fields(srv.OAuth.Scope),
 		Endpoint: oauth2.Endpoint{AuthURL: srv.OAuth.AuthorizationURL, TokenURL: srv.OAuth.TokenURL, AuthStyle: style},
 	}, nil
@@ -193,17 +233,19 @@ func (s *Service) TakeFlow(state, userSub, sessionHash string) (Flow, error) {
 }
 
 // Exchange trades the authorization code for tokens and stores them.
-func (s *Service) Exchange(ctx context.Context, srv store.Server, f Flow, code string) error {
+func (s *Service) Exchange(ctx context.Context, f Flow, code string) error {
 	if err := s.stillCurrent(ctx, f.started); err != nil {
 		return err
 	}
-	cfg, err := s.config(ctx, srv)
+	// The code goes to the token URL the flow started with, so the secret is
+	// read for that snapshot and not for the row the callback loaded.
+	cfg, err := s.config(ctx, f.started)
 	if err != nil {
 		return err
 	}
 	hctx, cancel := s.httpContext(ctx)
 	defer cancel()
-	opts := append([]oauth2.AuthCodeOption{oauth2.VerifierOption(f.verifier)}, resourceOptions(srv)...)
+	opts := append([]oauth2.AuthCodeOption{oauth2.VerifierOption(f.verifier)}, resourceOptions(f.started)...)
 	tok, err := cfg.Exchange(hctx, code, opts...)
 	if err != nil {
 		return fmt.Errorf("token endpoint refused the code: %w", err)
@@ -223,7 +265,7 @@ func (s *Service) Exchange(ctx context.Context, srv store.Server, f Flow, code s
 // would otherwise leave a token bound to the old origin or client. The
 // re-check and the cleanup run on a context a client disconnect cannot cancel.
 func (s *Service) putChecked(ctx context.Context, userSub string, snap store.Server, tok credentials.OAuthToken) error {
-	if err := s.Creds.PutOAuthToken(ctx, userSub, snap.ID, tok); err != nil {
+	if err := s.Creds.PutOAuthToken(ctx, userSub, snap, tok); err != nil {
 		return err
 	}
 	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
@@ -238,14 +280,6 @@ func (s *Service) putChecked(ctx context.Context, userSub string, snap store.Ser
 	return err
 }
 
-func origin(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return raw
-	}
-	return strings.ToLower(u.Scheme + "://" + u.Host)
-}
-
 // stillCurrent fails with ErrSuperseded when the stored server no longer has
 // the origin, token URL and client id of the snapshot. Tokens and the client
 // secret are tied to them, and an edit that changes them deletes the tokens.
@@ -257,7 +291,7 @@ func (s *Service) stillCurrent(ctx context.Context, snap store.Server) error {
 	if err != nil {
 		return err
 	}
-	if origin(cur.URL) != origin(snap.URL) || cur.OAuth.TokenURL != snap.OAuth.TokenURL || cur.OAuth.ClientID != snap.OAuth.ClientID {
+	if credentials.Origin(cur.URL) != credentials.Origin(snap.URL) || cur.OAuth.TokenURL != snap.OAuth.TokenURL || cur.OAuth.ClientID != snap.OAuth.ClientID {
 		return ErrSuperseded
 	}
 	return nil
@@ -266,7 +300,7 @@ func (s *Service) stillCurrent(ctx context.Context, snap store.Server) error {
 // refStill reports whether the reference of a connection is the one the
 // caller started from. A disconnect removes it and a new connection replaces it.
 func (s *Service) refStill(ctx context.Context, userSub, serverID string, started store.CredentialRef) error {
-	ref, err := s.Creds.Status(ctx, userSub, serverID)
+	ref, err := s.Creds.Ref(ctx, userSub, serverID)
 	if err != nil {
 		return err
 	}
@@ -293,7 +327,14 @@ func (s *Service) fromToken(tok *oauth2.Token, previousRefresh string) (credenti
 	if len(refresh) > maxTokenBytes {
 		return credentials.OAuthToken{}, errors.New("the refresh token is too long")
 	}
-	return credentials.OAuthToken{AccessToken: tok.AccessToken, RefreshToken: refresh, Expiry: tok.Expiry, IssuedAt: s.now()}, nil
+	// oauth2 computes Expiry from the wall clock; expires_in is taken against
+	// the service clock instead, the one fresh compares with.
+	now := s.now()
+	expiry := tok.Expiry
+	if tok.ExpiresIn > 0 {
+		expiry = now.Add(time.Duration(tok.ExpiresIn) * time.Second)
+	}
+	return credentials.OAuthToken{AccessToken: tok.AccessToken, RefreshToken: refresh, Expiry: expiry, IssuedAt: now}, nil
 }
 
 func (s *Service) fresh(t credentials.OAuthToken) bool {
@@ -314,7 +355,7 @@ func (s *Service) fresh(t credentials.OAuthToken) bool {
 // it first when it is about to expire. credentials.ErrNotConnected means the
 // user must connect again.
 func (s *Service) AccessToken(ctx context.Context, srv store.Server, userSub string) (string, error) {
-	t, err := s.Creds.GetOAuthToken(ctx, userSub, srv.ID)
+	t, err := s.Creds.GetOAuthToken(ctx, userSub, srv)
 	if err != nil {
 		return "", err
 	}
@@ -347,11 +388,11 @@ func (s *Service) refresh(ctx context.Context, srv store.Server, userSub, reject
 }
 
 func (s *Service) refreshOnce(ctx context.Context, srv store.Server, userSub, rejected, key string) (string, error) {
-	ref, err := s.Creds.Status(ctx, userSub, srv.ID)
+	ref, err := s.Creds.Ref(ctx, userSub, srv.ID)
 	if err != nil {
 		return "", err
 	}
-	cur, err := s.Creds.GetOAuthToken(ctx, userSub, srv.ID)
+	cur, err := s.Creds.GetOAuthToken(ctx, userSub, srv)
 	if err != nil {
 		return "", err
 	}
@@ -378,6 +419,9 @@ func (s *Service) refreshOnce(ctx context.Context, srv store.Server, userSub, re
 		return "", s.supersededAsDisconnect(err)
 	}
 	cfg, err := s.config(ctx, srv)
+	if errors.Is(err, credentials.ErrBindingMismatch) {
+		return "", fmt.Errorf("%w: %v", ErrRefreshFailed, err)
+	}
 	if err != nil {
 		return "", err
 	}

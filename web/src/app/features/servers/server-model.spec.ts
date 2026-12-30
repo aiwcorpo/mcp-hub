@@ -37,6 +37,37 @@ describe('server form model', () => {
     expect(validate(f, true)).toBe('');
   });
 
+  it('refuses an issuer with a query or fragment', () => {
+    const f = valid();
+    f.credentialKind = 'oauth';
+    f.oauth.clientId = 'hub';
+    f.oauth.issuer = 'https://idp.test/?tenant=1';
+    expect(validate(f, true)).toContain('issuer');
+    f.oauth.issuer = 'https://idp.test/realms/corp';
+    expect(validate(f, true)).toBe('');
+  });
+
+  it('accepts an http issuer only when the hub allows plain HTTP', () => {
+    const f = valid();
+    f.credentialKind = 'oauth';
+    f.oauth.clientId = 'hub';
+    f.oauth.issuer = 'http://idp.test/realms/corp';
+    expect(validate(f, true)).toContain('issuer');
+    expect(validate(f, true, true)).toBe('');
+  });
+
+  it('sends the issuer and the iss flag when they are set', () => {
+    const f = valid();
+    f.credentialKind = 'oauth';
+    f.oauth.clientId = 'hub';
+    f.oauth.issuer = ' https://idp.test ';
+    f.oauth.issParameterSupported = true;
+    expect(toCreate(f).oauth).toMatchObject({
+      issuer: 'https://idp.test',
+      issParameterSupported: true,
+    });
+  });
+
   it('refuses no credential without an intermediary', () => {
     const f = valid();
     f.credentialKind = 'none';
@@ -62,6 +93,8 @@ describe('server form model', () => {
       publicClient: undefined,
       scope: undefined,
       resource: undefined,
+      issuer: undefined,
+      issParameterSupported: undefined,
     });
     expect(body.intermediary).toBeUndefined();
   });
@@ -111,12 +144,16 @@ describe('server form model', () => {
         clientId: 'hub',
         scope: 's',
         resource: '',
-        redirectUri: 'https://h/oauth/callback',
+        issuer: 'https://i',
+        issParameterSupported: true,
+        redirectUri: 'https://h/oauth/callback/sample',
       },
       intermediary: { tokenUrl: 'https://k/t', clientId: 'k', scope: '', audience: '' },
     });
     expect(f.oauth.clientId).toBe('hub');
     expect(f.oauth.clientSecret).toBe('');
+    expect(f.oauth.issuer).toBe('https://i');
+    expect(f.oauth.issParameterSupported).toBe(true);
     expect(f.useIntermediary).toBe(true);
     expect(f.intermediary.clientSecret).toBe('');
   });

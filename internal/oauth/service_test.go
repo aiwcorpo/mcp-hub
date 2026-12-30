@@ -18,7 +18,7 @@ import (
 	"github.com/aiwcorpo/mcp-hub/internal/vault"
 )
 
-const redirect = "https://hub.test/oauth/callback"
+const redirectBase = "https://hub.test/oauth/callback/"
 
 type fixture struct {
 	svc   *oauth.Service
@@ -29,7 +29,7 @@ type fixture struct {
 
 func newFixture(t *testing.T, expiresIn int) *fixture {
 	t.Helper()
-	stub := oauthstub.New(oauthstub.Config{ClientID: "c", ClientSecret: "s", RedirectURI: redirect, ExpiresIn: expiresIn})
+	stub := oauthstub.New(oauthstub.Config{ClientID: "c", ClientSecret: "s", RedirectURI: redirectBase + "sys", ExpiresIn: expiresIn})
 	as := httptest.NewServer(stub)
 	t.Cleanup(as.Close)
 	st := memory.New()
@@ -41,7 +41,7 @@ func newFixture(t *testing.T, expiresIn int) *fixture {
 	if _, err := st.CreateServer(t.Context(), srv, store.AdminEntry{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := creds.PutOAuthClientSecret(t.Context(), srv.ID, "s"); err != nil {
+	if err := creds.PutOAuthClientSecret(t.Context(), srv, "s"); err != nil {
 		t.Fatal(err)
 	}
 	now := time.Now()
@@ -72,7 +72,7 @@ func (f *fixture) connect(t *testing.T, user string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.svc.Exchange(t.Context(), f.srv, flow, loc.Query().Get("code")); err != nil {
+	if err := f.svc.Exchange(t.Context(), flow, loc.Query().Get("code")); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -104,6 +104,13 @@ func TestParallelCallsShareOneRefresh(t *testing.T) {
 			t.Fatalf("callers got different tokens: %v", tokens)
 		}
 	}
+	// A caller that arrives after the refresh finished must get the new token.
+	if tok, err := f.svc.AccessToken(t.Context(), f.srv, "u1"); err != nil || tok != tokens[0] {
+		t.Fatalf("later caller = %q, %v", tok, err)
+	}
+	if got := f.stub.Stats().RefreshGrants; got != 1 {
+		t.Fatalf("refresh grants after a later call = %d, want 1", got)
+	}
 }
 
 func TestShortLivedTokenIsRefreshedBeforeItExpires(t *testing.T) {
@@ -128,7 +135,7 @@ func TestUnknownUserIsNotConnected(t *testing.T) {
 }
 
 func TestPublicClientSendsNoSecret(t *testing.T) {
-	stub := oauthstub.New(oauthstub.Config{ClientID: "pub", RedirectURI: redirect})
+	stub := oauthstub.New(oauthstub.Config{ClientID: "pub", RedirectURI: redirectBase + "pub"})
 	as := httptest.NewServer(stub)
 	t.Cleanup(as.Close)
 	st := memory.New()
@@ -167,6 +174,13 @@ func TestRefreshDoesNotRevive(t *testing.T) {
 		"disconnect": func(f *fixture) func() {
 			return func() { _ = f.svc.Creds.Delete(context.Background(), "u1", "sys") }
 		},
+		"origin change without deletion": func(f *fixture) func() {
+			return func() {
+				moved := f.srv
+				moved.URL = "https://elsewhere.test/mcp"
+				_, _ = f.svc.Creds.Store.UpdateServer(context.Background(), moved, store.AdminEntry{})
+			}
+		},
 		"origin change": func(f *fixture) func() {
 			return func() {
 				_ = f.svc.Creds.DeleteAllForServer(context.Background(), "sys")
@@ -185,7 +199,7 @@ func TestRefreshDoesNotRevive(t *testing.T) {
 			if _, err := f.svc.AccessToken(t.Context(), f.srv, "u1"); err == nil {
 				t.Fatal("a refresh that lost its connection returned a token")
 			}
-			if _, err := f.svc.Creds.GetOAuthToken(t.Context(), "u1", "sys"); err != credentials.ErrNotConnected {
+			if _, err := f.svc.Creds.GetOAuthToken(t.Context(), "u1", f.srv); err != credentials.ErrNotConnected {
 				t.Fatalf("connection after the refresh: %v", err)
 			}
 		})
