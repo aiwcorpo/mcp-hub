@@ -18,6 +18,10 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # Angular pins a TypeScript range; a new major comes with an Angular update.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -45,3 +49,7 @@ updates:
     groups:
       compose-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # A new Postgres major needs a dump and restore of the data volume, so it is a planned upgrade.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
