@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/aiwcorpo/mcp-hub/internal/access"
@@ -47,13 +46,16 @@ type Deps struct {
 
 // Server is the HTTP surface of the application.
 type Server struct {
-	handler  http.Handler
-	draining atomic.Bool
+	handler http.Handler
+	// draining ends when the shutdown begins.
+	draining   context.Context
+	startDrain context.CancelFunc
 }
 
 // New wires the routes.
 func New(d Deps) *Server {
 	s := &Server{}
+	s.draining, s.startDrain = context.WithCancel(context.Background())
 	cfg := d.Config
 
 	mux := http.NewServeMux()
@@ -62,7 +64,7 @@ func New(d Deps) *Server {
 		_, _ = w.Write([]byte("ok\n"))
 	})
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
-		if s.draining.Load() {
+		if s.draining.Err() != nil {
 			http.Error(w, "shutting down", http.StatusServiceUnavailable)
 			return
 		}
@@ -120,7 +122,17 @@ func New(d Deps) *Server {
 		Version: d.Version, Log: d.Logger,
 	})
 	mux.HandleFunc("/mcp", gw.ServeAggregated)
-	mux.HandleFunc("/mcp/{server}", gw.ServeServer)
+	mux.HandleFunc("/mcp/{server}", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			// An event stream has no end of its own and would hold up the
+			// shutdown; clients open it again.
+			ctx, cancel := context.WithCancel(r.Context())
+			defer cancel()
+			defer context.AfterFunc(s.draining, cancel)()
+			r = r.WithContext(ctx)
+		}
+		gw.ServeServer(w, r)
+	})
 
 	mux.HandleFunc("GET /.well-known/oauth-protected-resource", protectedResource(cfg, ""))
 	mux.HandleFunc("GET /.well-known/oauth-protected-resource/mcp", protectedResource(cfg, ""))
@@ -197,5 +209,6 @@ func idpProxy(cfg *config.Config, logger *slog.Logger) http.Handler {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.ServeHTTP(w, r) }
 
 // SetDraining makes /readyz fail so that load balancers stop sending traffic
-// before the listener closes.
-func (s *Server) SetDraining() { s.draining.Store(true) }
+// before the listener closes, and ends the event streams opened with GET.
+// Other requests go on.
+func (s *Server) SetDraining() { s.startDrain() }

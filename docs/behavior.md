@@ -4,7 +4,7 @@ What the hub does, in detail. The overview is in the [README](../README.md), the
 
 ## Functions
 
-- `mcp-hub serve`: HTTPS server, health probes, graceful shutdown. It needs Postgres and OpenBao and applies the database migrations (goose, embedded) on start.
+- `mcp-hub serve`: HTTPS server, health probes, graceful shutdown (on SIGTERM event streams opened with GET end at once, running requests get 20 s to finish). It needs Postgres and OpenBao and applies the database migrations (goose, embedded) on start.
 - `mcp-hub init`: generates, once, the files the other containers read from the `secrets` volume (Postgres password, OpenBao seal key, AppRole credentials, self-signed certificate, bootstrap admin password). Existing files are never overwritten.
 - Servers live in Postgres. Administrators add them through `/api/v1/servers` ([api/openapi.yaml](../api/openapi.yaml), also served at `/api/v1/openapi.yaml`); there is no environment-configured relay.
 - `/mcp/<server>` relays Streamable HTTP, streams SSE without buffering, caps request bodies at 4 MiB and refuses JSON-RPC batches. The caller needs an access token of the IdP (issuer, audience, signature from the JWKS, expiry) and a group `mcp-<server>-read|write|destructive`. A server the caller has no group for answers 404. `/mcp` merges the tools of every server the caller has a group for, named `<server>__<tool>` (tools only, resources and prompts stay on `/mcp/<server>`). `/.well-known/oauth-protected-resource` tells AI clients where the IdP is.

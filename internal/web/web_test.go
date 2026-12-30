@@ -531,3 +531,52 @@ func TestRoutes(t *testing.T) {
 		t.Errorf("readyz while draining = %d", resp.StatusCode)
 	}
 }
+
+func TestDrainingEndsEventStreamsButNotCalls(t *testing.T) {
+	callReached, release := make(chan struct{}), make(chan struct{})
+	h := newHub(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		if r.Method == http.MethodGet {
+			w.Header().Set("Content-Type", "text/event-stream")
+			w.WriteHeader(http.StatusOK)
+			_ = http.NewResponseController(w).Flush()
+			<-r.Context().Done()
+			return
+		}
+		close(callReached)
+		select {
+		case <-release:
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"jsonrpc":"2.0","id":1,"result":{"content":[]}}`)
+		case <-r.Context().Done():
+		}
+	}), true)
+	h.seedSampleTools(t)
+	reader := h.token(t, "hub-reader", "mcp-sample-read")
+	h.putPAT(t, reader, "pat-1")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, h.srv.URL+"/mcp/sample", nil)
+	stream, err := h.client(reader).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Body.Close()
+	answer := make(chan string, 1)
+	go func() {
+		_, body := rpc(t, h, reader, "/mcp/sample", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"greet"}}`)
+		answer <- body
+	}()
+	<-callReached
+
+	h.app.SetDraining()
+	_, _ = io.Copy(io.Discard, stream.Body)
+	if ctx.Err() != nil {
+		t.Error("the event stream stayed open, it would hold up the shutdown")
+	}
+	close(release)
+	if body := <-answer; !strings.Contains(body, `"result"`) {
+		t.Errorf("answer of the running call = %q", body)
+	}
+}

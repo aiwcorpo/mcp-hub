@@ -23,8 +23,13 @@ import (
 	"github.com/aiwcorpo/mcp-hub/internal/web"
 )
 
-// Kept below the 30 s stop_grace_period of the app service in compose.yaml.
-const shutdownTimeout = 20 * time.Second
+// The sum is kept below the 30 s stop_grace_period of the app service in compose.yaml.
+const (
+	// shutdownTimeout is how long running requests may take to finish.
+	shutdownTimeout = 20 * time.Second
+	// abortTimeout is how long canceled requests may take to write their log entries.
+	abortTimeout = 5 * time.Second
+)
 
 // How long startup waits for Postgres and OpenBao, which compose starts in
 // parallel with the app on a cold machine.
@@ -100,8 +105,8 @@ func serve() error {
 		return err
 	}
 	app := web.New(web.Deps{Config: cfg, Guard: guard, Logger: logger, Store: st, Vault: bao, IdP: idp, Calls: recorder, Version: version, Ready: []func(context.Context) error{bao.Ready}})
-	baseCtx, cancelStreams := context.WithCancel(context.Background())
-	defer cancelStreams()
+	baseCtx, cancelRequests := context.WithCancel(context.Background())
+	defer cancelRequests()
 	srv := &http.Server{
 		BaseContext:       func(net.Listener) context.Context { return baseCtx },
 		Addr:              cfg.Listen,
@@ -125,14 +130,25 @@ func serve() error {
 
 	logger.Info("shutting down")
 	app.SetDraining()
-	cancelStreams()
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		_ = srv.Close()
-		return fmt.Errorf("graceful shutdown: %w", err)
+	return shutdown(srv, cancelRequests, shutdownTimeout, abortTimeout)
+}
+
+// shutdown stops accepting connections and lets running requests finish. Those
+// still running after grace are canceled and get abort to return.
+func shutdown(srv *http.Server, cancelRequests context.CancelFunc, grace, abort time.Duration) error {
+	graceCtx, cancelGrace := context.WithTimeout(context.Background(), grace)
+	defer cancelGrace()
+	err := srv.Shutdown(graceCtx)
+	if err == nil {
+		return nil
 	}
-	return nil
+	cancelRequests()
+	abortCtx, cancelAbort := context.WithTimeout(context.Background(), abort)
+	defer cancelAbort()
+	if srv.Shutdown(abortCtx) != nil {
+		_ = srv.Close()
+	}
+	return fmt.Errorf("graceful shutdown: %w", err)
 }
 
 func openStore(ctx context.Context, dsn string, logger *slog.Logger) (store.Store, error) {
