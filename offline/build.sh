@@ -46,6 +46,13 @@ platform=linux/$arch
 
 need docker
 need go
+need jq
+need tar
+# docker save --platform needs Engine API 1.48 (Docker 28.0).
+api=$(docker version --format '{{.Server.APIVersion}}') || die "cannot reach the Docker daemon"
+case $api in
+  1.[0-9] | 1.[0-3][0-9] | 1.4[0-7]) die "Docker Engine API $api is too old: docker save --platform needs 1.48 (Docker 28.0) or newer" ;;
+esac
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 cd "$root"
@@ -54,6 +61,15 @@ name=mcp-hub-offline-$version-linux-$arch
 bundle=$out/$name
 rm -rf "$bundle" "$out/$name.tar.gz"
 mkdir -p "$bundle/images" "$bundle/scripts" "$bundle/deploy"
+
+# Prints os/architecture of the one image in a docker save archive. It reads
+# the archive instead of docker image inspect --platform, which needs API 1.49
+# (Docker 28.1) and so is missing on the 28.0 of the release runners. The keys
+# are read with jq because some images carry an "architecture" label too.
+saved_platform() {
+  config=$(tar -xOf "$1" manifest.json | jq -er 'if length == 1 then .[0].Config else error("not one image") end') || return 1
+  tar -xOf "$1" "$config" | jq -er '.os + "/" + .architecture'
+}
 
 # Image names come from compose.yaml so the bundle cannot drift from it.
 image_of() {
@@ -100,7 +116,7 @@ for img in $app_image $postgres_image $openbao_image $keycloak_image; do
   file=$(printf '%s' "$img" | tr '/:' '__').tar
   echo "saving images/$file"
   docker save --platform "$platform" -o "$bundle/images/$file" "$img"
-  got=$(docker image inspect --platform "$platform" --format '{{.Os}}/{{.Architecture}}' "$img" 2>/dev/null || true)
+  got=$(saved_platform "$bundle/images/$file") || die "cannot read the platform of $img from images/$file"
   [ "$got" = "$platform" ] || die "$img is $got, not $platform"
 done
 chmod 644 "$bundle"/images/*.tar
