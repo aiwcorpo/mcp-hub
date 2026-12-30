@@ -1,11 +1,50 @@
 # mcp-hub
 
 [![CI](https://github.com/aiwcorpo/mcp-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/aiwcorpo/mcp-hub/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/aiwcorpo/mcp-hub)](https://github.com/aiwcorpo/mcp-hub/releases)
 [![License](https://img.shields.io/github/license/aiwcorpo/mcp-hub)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/aiwcorpo/mcp-hub/badge)](https://scorecard.dev/viewer/?uri=github.com/aiwcorpo/mcp-hub)
 
-A self-hosted MCP gateway: one endpoint for many MCP servers. Users sign in through OIDC (your IdP, or the bundled Keycloak), each user's credentials to the systems behind the servers are stored in OpenBao, and groups from the IdP decide who may see which server and which class of its tools.
+**Give Claude Code, Cursor and VS Code access to company tools without sharing one admin token.**
+
+mcp-hub is a self-hosted MCP gateway: one endpoint in front of all your MCP servers. Every user signs in with your SSO, works with their own credentials, and sees only the tools their groups allow.
+
+![Call log in the portal: erin may call the destructive tool wipe, the same call by hub-reader is refused](docs/images/call-log.png)
+
+- **One address instead of a list of servers.** An administrator adds a server by URL in the portal; users add one MCP endpoint to their client.
+- **Your identity provider decides.** Groups such as `mcp-jira-read` or `mcp-jira-destructive` grant a server and a class of its tools. A server without a matching group is invisible.
+- **Read, write and destructive are different rights.** The class comes from the MCP annotations of a tool, and an administrator can override it. A tool without annotations counts as destructive.
+- **Credentials belong to the user.** Personal tokens and OAuth connections are stored per user in OpenBao, so the system behind a server sees the real person, not a shared account.
+- **Every call is logged**, refused ones included: who, which server, which tool, with what result. Arguments are kept only as a SHA-256.
+- **Runs without internet access.** Docker Compose with one published port, and an offline bundle.
+
+![Tool classes in the portal: each tool with its annotations, the proposed class and the class set by the administrator](docs/images/tool-classes.png)
+
+## Try it
+
+You need Docker with Compose v2, `make`, `curl` and `jq`. The development stack brings its own Keycloak, test users and a sample MCP server, and listens only on `127.0.0.1:9443`:
+
+```
+git clone https://github.com/aiwcorpo/mcp-hub.git && cd mcp-hub
+make up
+./scripts/quickstart.sh
+```
+
+The first build takes a few minutes, depending on your connection. The script registers the sample server and then acts as hub-reader, who has only the group `mcp-sample-read`:
+
+```
+hub-reader lists the tools:
+  greet
+hub-reader calls greet (read):
+  {"message":"hello, Ada"}
+hub-reader calls wipe (destructive):
+  Tool "wipe" of server sample is destructive and needs the destructive role. Your role is read.
+```
+
+Then open `https://127.0.0.1:9443/`, accept the self-signed certificate and sign in as `hub-admin` with the password `hub-admin-dev-password` to see the call log and the tool classes. The other test users are in [CONTRIBUTING.md](CONTRIBUTING.md#development-stack). `make down` stops the stack. Every secret in it is a development value.
+
+No version has been released yet, so there is no image to pull; build from source until 0.1.0. A production install is in [docs/install.md](docs/install.md).
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -25,7 +64,7 @@ flowchart LR
   hub -- "Streamable HTTP" --> s2["MCP server B"]
 ```
 
-## What it does
+### In detail
 
 - Aggregates any MCP server that speaks Streamable HTTP. An administrator adds it by URL in the portal; nothing is listed in configuration files.
 - Serves `/mcp` (every server the caller may use, tools named `<server>__<tool>`) and `/mcp/<server>` (one server, original tool names).
@@ -37,7 +76,7 @@ flowchart LR
 - Refuses outbound connections to loopback, link-local, metadata and its own networks unless you allow them.
 - Runs as `app`, `postgres`, `openbao`, a one-shot `init` and, with the `idp` profile, `keycloak` and a one-shot `keycloak-schema`, with one published port. Installs offline from a bundle.
 
-## What it does not do
+### Limits
 
 - It does not manage users or groups. Those live in your IdP.
 - It does not register OAuth clients dynamically, and it does not revoke user tokens at the authorization server on disconnect.
@@ -45,69 +84,48 @@ flowchart LR
 - It does not run MCP servers. It relays to servers you already have.
 - Database migrations only go forward. To return to an older version you restore a backup; see [docs/operations.md](docs/operations.md).
 
-## Quick start
+## Is it the right gateway for you?
 
-You need Docker with Compose v2 and the source tree. The development stack includes Keycloak with a development realm and a sample MCP server, and binds to `https://127.0.0.1:9443`:
+It fits a team that already has an identity provider, has several MCP servers reachable over HTTP, and wants to know who called what.
 
-```
-git clone https://github.com/aiwcorpo/mcp-hub.git && cd mcp-hub
-make up
-```
+Look elsewhere if you
 
-Get tokens for hub-admin (administrator) and hub-reader (group `mcp-sample-read`), register the server, store hub-reader's token for it, and call a tool as hub-reader:
-
-```
-B=https://127.0.0.1:9443
-tok() { curl -sk -d grant_type=password -d client_id=mcp-hub-cli -d username=$1 -d password=$1-dev-password \
-  $B/auth/realms/mcp-hub/protocol/openid-connect/token | jq -r .access_token; }
-
-ADMIN=$(tok hub-admin)
-curl -sk -H "Authorization: Bearer $ADMIN" -H 'Content-Type: application/json' \
-  -d '{"id":"sample","displayName":"Sample","url":"http://sample:8080/mcp","credentialKind":"pat"}' $B/api/v1/servers
-
-READER=$(tok hub-reader)
-curl -sk -X PUT -H "Authorization: Bearer $READER" -H 'Content-Type: application/json' \
-  -d '{"token":"sample-dev-pat"}' $B/api/v1/servers/sample/credential
-
-H=(-H "Authorization: Bearer $READER" -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream')
-SID=$(curl -sk "${H[@]}" -D - -o /dev/null $B/mcp/sample \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"0"}}}' \
-  | awk -F': ' 'tolower($1)=="mcp-session-id"{print $2}' | tr -d '\r')
-curl -sk "${H[@]}" -H "Mcp-Session-Id: $SID" $B/mcp/sample -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
-curl -sk "${H[@]}" -H "Mcp-Session-Id: $SID" $B/mcp/sample -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
-curl -sk "${H[@]}" -H "Mcp-Session-Id: $SID" $B/mcp/sample \
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"greet","arguments":{"name":"Ada"}}}'
-```
-
-The last call answers `hello, Ada`. The commands are bash; the array in `H` does not work in plain `sh`. `sample-dev-pat` is the only token the sample server accepts. The first token request right after `make up` can fail while Keycloak warms up; repeat it. For a browser, open `https://127.0.0.1:9443/` and sign in as hub-admin. Every secret in the development stack is a development value.
-
-The sample server, the `intermediary` stub and the development realm are described in [CONTRIBUTING.md](CONTRIBUTING.md#development-stack); how to contribute is in [CONTRIBUTING.md](CONTRIBUTING.md). A production install, online or offline, is in [docs/install.md](docs/install.md).
+- want to start local stdio servers: mcp-hub connects only to servers that speak Streamable HTTP and does not run any,
+- need approvals, one-time codes for destructive tools or policies written in Cedar: that is [mcp-platform](https://github.com/aiwcorpo/mcp-platform), the larger project of the same authors,
+- use MCP alone on one computer: a gateway with an IdP is more than you need.
 
 ## Connecting an AI client
 
-Point the client at `https://<your host>/mcp` for every server the user may use, or `https://<your host>/mcp/<server>` for one. The client discovers the IdP from `/.well-known/oauth-protected-resource` and signs the user in with PKCE; any `http://localhost` or `http://127.0.0.1` port is accepted as redirect. The portal page "Endpoint and clients" shows these snippets with your real address.
+Point the client at `https://<your host>/mcp` for every server the user may use, or `https://<your host>/mcp/<server>` for one. The client finds the IdP through `/.well-known/oauth-protected-resource` and signs the user in with PKCE. It needs the id of the public client registered for AI clients at the IdP, because the hub does not register clients dynamically. The bundled Keycloak names it `mcp-hub-cli`; for your own IdP see [docs/identity.md](docs/identity.md).
 
 Claude Code:
 
 ```
-claude mcp add --transport http hub https://<your host>/mcp
-```
-
-Claude Desktop: Settings > Connectors > Add custom connector, paste the address.
-
-Cursor, in the `mcpServers` section of the client configuration:
-
-```
-{ "mcpServers": { "hub": { "url": "https://<your host>/mcp" } } }
+claude mcp add --transport http --client-id mcp-hub-cli hub https://<your host>/mcp
+claude mcp login hub
 ```
 
 VS Code, in `.vscode/mcp.json`:
 
 ```
-{ "servers": { "hub": { "type": "http", "url": "https://<your host>/mcp" } } }
+{ "servers": { "hub": { "type": "http", "url": "https://<your host>/mcp", "oauth": { "clientId": "mcp-hub-cli" } } } }
 ```
 
+Cursor, in `mcp.json`:
+
+```
+{ "mcpServers": { "hub": { "url": "https://<your host>/mcp", "auth": { "CLIENT_ID": "mcp-hub-cli" } } } }
+```
+
+The bundled realm accepts redirects to `http://localhost` and `http://127.0.0.1` on any port. A client that uses another redirect address needs it added to `mcp-hub-cli` in Keycloak, for example Cursor on the web (`https://www.cursor.com/agents/mcp/oauth/callback`).
+
+Claude Desktop connects to custom connectors [from Anthropic's cloud](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp), not from the user's computer. It works only if the hub is reachable from the internet on port 443 and the IdP client allows the redirect `https://claude.ai/api/mcp/auth_callback`.
+
 A user needs a group such as `mcp-<server>-read` at the IdP to see a server, and, for a server with per-user credentials, a token stored in the portal under "My connections".
+
+## Contributing
+
+Bug reports, questions and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the make targets, the development stack and the rules for pull requests; every commit needs a `Signed-off-by` line. Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
