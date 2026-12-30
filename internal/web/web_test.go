@@ -212,7 +212,15 @@ func TestTokenFromIdPReachesServerWithUsersPAT(t *testing.T) {
 		}
 	}
 
-	calls, _ := h.st.ListCalls(context.Background(), store.CallFilter{})
+	// The countdown entry is written when the relay handler returns, which can
+	// be just after the client has read the last event of the stream.
+	var calls []store.Call
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		calls, _ = h.st.ListCalls(context.Background(), store.CallFilter{})
+		if len(calls) >= 2 || time.Now().After(deadline) {
+			break
+		}
+	}
 	if len(calls) != 2 {
 		t.Fatalf("call log has %d entries, want greet and countdown: %+v", len(calls), calls)
 	}
