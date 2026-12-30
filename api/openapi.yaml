@@ -892,7 +892,8 @@ components:
             `ok`; `denied` (the role of the user is below the class of the tool); `not_connected`, `refresh_failed`,
             `intermediary_unavailable` (the call did not reach the server); `refused` (the server or its
             intermediary refused the credentials); `error` (a JSON-RPC error from the server); `unavailable`
-            (the server could not be reached); or `http_<status text>` for another HTTP failure.
+            (the server could not be reached); `aborted` (the client or the server closed the connection before the
+            answer was complete, the tool may have run); or `http_<status text>` for another HTTP failure.
         durationMs: {type: integer, format: int64}
         requestId: {type: string}
         argsSha256: {type: string}

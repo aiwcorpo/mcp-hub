@@ -11,7 +11,7 @@ Defined in `internal/config/config.go`. A variable that is required and missing,
 | `MCP_HUB_PUBLIC_URL` | | public https origin without a path; required when an IdP is set |
 | `MCP_HUB_LISTEN` | `:8443` | listen address inside the container |
 | `MCP_HUB_TLS_CERT`, `MCP_HUB_TLS_KEY` | | certificate and key; required; compose points them at the `secrets` volume |
-| `MCP_HUB_OIDC_ISSUER` | | issuer of the IdP; empty starts the app without one |
+| `MCP_HUB_OIDC_ISSUER` | | issuer of the IdP, exactly as `issuer` in its discovery document, including a trailing slash if it has one; empty starts the app without one |
 | `MCP_HUB_OIDC_CLIENT_ID`, `MCP_HUB_OIDC_CLIENT_SECRET` | | confidential client of the portal; required with an issuer |
 | `MCP_HUB_OIDC_AUDIENCE` | client id | expected `aud` of tokens of AI clients |
 | `MCP_HUB_OIDC_PUBLIC_CLIENT_ID` | `mcp-hub-cli` | public client of AI clients at the IdP; the portal puts it into the client snippets |

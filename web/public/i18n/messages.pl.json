@@ -69,6 +69,7 @@
  "calls.statusDenied": "Odmowa (brak roli)",
  "calls.statusRefused": "Serwer odrzucił poświadczenia",
  "calls.statusUnavailable": "Serwer niedostępny",
+ "calls.statusAborted": "Połączenie zamknięte przed odpowiedzią",
  "calls.statusError": "Błąd serwera",
  "connections.title": "Moje połączenia",
  "connections.lead": " Konta, których hub używa w Twoim imieniu, gdy wywołujesz serwer przez klienta AI. Tokeny są przechowywane w sejfie i nigdy nie są pokazywane ponownie. ",

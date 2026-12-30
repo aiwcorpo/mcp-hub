@@ -648,9 +648,18 @@
         <target>Serwer niedostępny</target>
       </segment>
     </unit>
-    <unit id="calls.statusError">
+    <unit id="calls.statusAborted">
       <notes>
         <note category="location">src/app/features/calls/calls-page.ts:190</note>
+      </notes>
+      <segment>
+        <source>Connection closed before the answer</source>
+        <target>Połączenie zamknięte przed odpowiedzią</target>
+      </segment>
+    </unit>
+    <unit id="calls.statusError">
+      <notes>
+        <note category="location">src/app/features/calls/calls-page.ts:192</note>
       </notes>
       <segment>
         <source>Error from the server</source>

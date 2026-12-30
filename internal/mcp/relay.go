@@ -113,6 +113,10 @@ type Gateway struct {
 	Version   string
 	Log       *slog.Logger
 
+	// listTimeout bounds listing the tools of one server on the aggregated
+	// endpoint. Zero means defaultListTimeout.
+	listTimeout time.Duration
+
 	proxy *httputil.ReverseProxy
 	// client is the hub's own MCP client of the aggregated endpoint.
 	client *upstream.Client
@@ -148,6 +152,9 @@ func NewGateway(g Gateway) *Gateway {
 	transport := gw.Guard.Transport()
 	if gw.Version == "" {
 		gw.Version = "dev"
+	}
+	if gw.listTimeout == 0 {
+		gw.listTimeout = defaultListTimeout
 	}
 	gw.client = &upstream.Client{HTTP: &http.Client{Transport: transport, CheckRedirect: netguard.SameOriginRedirect}, Version: gw.Version}
 	gw.proxy = &httputil.ReverseProxy{
@@ -351,12 +358,22 @@ func (g *Gateway) ServeServer(w http.ResponseWriter, r *http.Request) {
 	up.refused = &refused
 	start := time.Now()
 	rec := &statusRecorder{ResponseWriter: w}
+	finished := false
+	// Deferred because the proxy panics with http.ErrAbortHandler when the
+	// client or the server goes away mid-answer, and the server may have run
+	// the tool by then.
+	defer func() {
+		status := statusText(rec.status)
+		switch {
+		case refused:
+			status = "refused"
+		case !finished, rec.status == 0 && r.Context().Err() != nil:
+			status = "aborted"
+		}
+		g.recordCall(r, p, id, msg, class, status, time.Since(start))
+	}()
 	g.proxy.ServeHTTP(rec, r.WithContext(context.WithValue(r.Context(), proxiedKey{}, up)))
-	status := statusText(rec.status)
-	if refused {
-		status = "refused"
-	}
-	g.recordCall(r, p, id, msg, class, status, time.Since(start))
+	finished = true
 }
 
 // upstreamTarget lays out the credential headers for a server: the user's
