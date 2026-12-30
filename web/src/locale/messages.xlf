@@ -1979,25 +1979,33 @@
         <source> Access comes from groups in your identity provider. Ask an administrator which group you need. </source>
       </segment>
     </unit>
-    <unit id="setup.whereClaudeCode">
+    <unit id="setup.whereClaudeDesktopClientId">
       <notes>
-        <note category="location">src/app/features/setup/client-config.ts:15</note>
+        <note category="location">src/app/features/setup/client-config.ts:16</note>
       </notes>
       <segment>
-        <source>Run once in a terminal</source>
+        <source>Settings &gt; Connectors &gt; Add custom connector, paste this address and enter <ph id="0" equiv="clientId" disp="clientId"/> as OAuth Client ID under Advanced settings. Claude Desktop connects from Anthropic&apos;s cloud, so the hub has to be reachable from the internet.</source>
       </segment>
     </unit>
     <unit id="setup.whereClaudeDesktop">
       <notes>
-        <note category="location">src/app/features/setup/client-config.ts:21</note>
+        <note category="location">src/app/features/setup/client-config.ts:17</note>
       </notes>
       <segment>
         <source>Settings &gt; Connectors &gt; Add custom connector, paste this address</source>
       </segment>
     </unit>
+    <unit id="setup.whereClaudeCode">
+      <notes>
+        <note category="location">src/app/features/setup/client-config.ts:22</note>
+      </notes>
+      <segment>
+        <source>Run once in a terminal</source>
+      </segment>
+    </unit>
     <unit id="setup.whereCursor">
       <notes>
-        <note category="location">src/app/features/setup/client-config.ts:27</note>
+        <note category="location">src/app/features/setup/client-config.ts:36</note>
       </notes>
       <segment>
         <source>mcpServers section of the client configuration file</source>
@@ -2005,7 +2013,7 @@
     </unit>
     <unit id="setup.whereVscode">
       <notes>
-        <note category="location">src/app/features/setup/client-config.ts:33</note>
+        <note category="location">src/app/features/setup/client-config.ts:44</note>
       </notes>
       <segment>
         <source>Paste into the .vscode/mcp.json file</source>
@@ -2097,7 +2105,7 @@
         <note category="location">src/app/features/setup/setup-page.html:60,63</note>
       </notes>
       <segment>
-        <source>and signs you in with its own public client, which must exist in the identity provider.</source>
+        <source>and signs you in with the public client named in the configuration above. The hub does not register clients, so the client has to exist in the identity provider.</source>
       </segment>
     </unit>
     <unit id="setup.firstCallTitle">

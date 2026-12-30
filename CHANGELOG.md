@@ -39,6 +39,8 @@ First public version, planned as 0.1.0. It contains:
   retention.
 - Angular portal, in English and Polish with light and dark theme, embedded in the Go binary: sign in, servers, add and test,
   tool classes, my connections, call log.
+- Client snippets in the portal that carry the public client id of AI clients (`MCP_HUB_OIDC_PUBLIC_CLIENT_ID`, default
+  `mcp-hub-cli`), since the hub does not register clients dynamically.
 - OIDC login of the portal with a server-side session and CSRF protection; a bootstrap admin that works only until an IdP
   is configured.
 - Compose stack with `app`, Postgres 18, OpenBao 2.7 (static seal, Raft, self-initialization) and a one-shot `init` that

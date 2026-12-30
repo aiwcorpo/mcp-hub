@@ -602,6 +602,9 @@ components:
         allowPlainHttpUpstream:
           type: boolean
           description: True while MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM is set, a test mode that admits http servers and servers without credentials.
+        publicClientId:
+          type: string
+          description: Client id of the public client AI clients sign in with (MCP_HUB_OIDC_PUBLIC_CLIENT_ID). Absent without an identity provider.
         csrfToken: {type: string}
         expiresAt: {type: string, format: date-time}
         user:

@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Server, ServersService } from '../../api/generated';
 import { errorMessage } from '../../core/api-error';
+import { SessionStore } from '../../core/session.service';
 import { CopyButton } from '../../shared/copy-button';
 import { StateLine } from '../../shared/state-line';
 import { clientSnippets, endpointUrl } from './client-config';
@@ -24,6 +25,7 @@ import { clientSnippets, endpointUrl } from './client-config';
 })
 export class SetupPage implements OnInit {
   private readonly api = inject(ServersService);
+  private readonly session = inject(SessionStore);
 
   protected readonly servers = signal<Server[]>([]);
   /** Empty means the aggregated endpoint. */
@@ -34,7 +36,11 @@ export class SetupPage implements OnInit {
   protected readonly origin = window.location.origin;
   protected readonly url = computed(() => endpointUrl(this.origin, this.selected() || undefined));
   protected readonly snippets = computed(() =>
-    clientSnippets(this.selected() ? `hub-${this.selected()}` : 'hub', this.url()),
+    clientSnippets(
+      this.selected() ? `hub-${this.selected()}` : 'hub',
+      this.url(),
+      this.session.session()?.publicClientId ?? '',
+    ),
   );
   protected readonly metadataUrl = `${this.origin}/.well-known/oauth-protected-resource`;
 
