@@ -18,7 +18,8 @@ func TestParseChallenge(t *testing.T) {
 		`Bearer realm="a,b", error=invalid_token`: {"realm": "a,b", "error": "invalid_token"},
 		`Bearer`:                               {},
 		`Bearer scope="quoted \"inner\" text"`: {"scope": `quoted "inner" text`},
-		`Bearer ===, resource_metadata=https://r.test`: {},
+		`Bearer ===, resource_metadata=https://r.test`:  {},
+		"Bearer \f=x, resource_metadata=https://r.test": {},
 	}
 	for in, want := range cases {
 		got := parseChallenge(in)
