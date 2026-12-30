@@ -327,7 +327,14 @@ func (s *Service) fromToken(tok *oauth2.Token, previousRefresh string) (credenti
 	if len(refresh) > maxTokenBytes {
 		return credentials.OAuthToken{}, errors.New("the refresh token is too long")
 	}
-	return credentials.OAuthToken{AccessToken: tok.AccessToken, RefreshToken: refresh, Expiry: tok.Expiry, IssuedAt: s.now()}, nil
+	// oauth2 computes Expiry from the wall clock; expires_in is taken against
+	// the service clock instead, the one fresh compares with.
+	now := s.now()
+	expiry := tok.Expiry
+	if tok.ExpiresIn > 0 {
+		expiry = now.Add(time.Duration(tok.ExpiresIn) * time.Second)
+	}
+	return credentials.OAuthToken{AccessToken: tok.AccessToken, RefreshToken: refresh, Expiry: expiry, IssuedAt: now}, nil
 }
 
 func (s *Service) fresh(t credentials.OAuthToken) bool {

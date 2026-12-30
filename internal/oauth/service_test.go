@@ -104,6 +104,13 @@ func TestParallelCallsShareOneRefresh(t *testing.T) {
 			t.Fatalf("callers got different tokens: %v", tokens)
 		}
 	}
+	// A caller that arrives after the refresh finished must get the new token.
+	if tok, err := f.svc.AccessToken(t.Context(), f.srv, "u1"); err != nil || tok != tokens[0] {
+		t.Fatalf("later caller = %q, %v", tok, err)
+	}
+	if got := f.stub.Stats().RefreshGrants; got != 1 {
+		t.Fatalf("refresh grants after a later call = %d, want 1", got)
+	}
 }
 
 func TestShortLivedTokenIsRefreshedBeforeItExpires(t *testing.T) {

@@ -49,6 +49,7 @@ First public version, planned as 0.1.0. It contains:
 - Offline bundle (`offline/build.sh`) with `docker save` images, checksums and `load-images.sh`; backup and restore scripts
   for Postgres, the OpenBao snapshot and the `secrets` volume; `scripts/bao-policy.sh` for policy changes on upgrade.
 - Development stack (`make up`, `make e2e`) with a sample MCP server and an intermediary stub; an OAuth stub for tests.
+- `scripts/quickstart.sh`, which shows an allowed and a refused tool call on the development stack.
 - Project documents: Apache-2.0 license, DCO sign-off, security policy, code of conduct.
 
 [Unreleased]: https://github.com/aiwcorpo/mcp-hub/commits/main
