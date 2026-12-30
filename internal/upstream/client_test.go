@@ -11,6 +11,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 type fakeServer struct {
@@ -210,5 +211,37 @@ func TestRefusedErrorCarriesTheStatus(t *testing.T) {
 		if !errors.Is(err, ErrRefused) || Unauthorized(err) != (status == http.StatusUnauthorized) {
 			t.Errorf("status %d: err = %v, unauthorized = %v", status, err, Unauthorized(err))
 		}
+	}
+}
+
+func TestWaitingForASessionEndsWithTheCallersContext(t *testing.T) {
+	reached, release := make(chan struct{}), make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		close(reached)
+		<-release
+	}))
+	defer srv.Close()
+	defer close(release)
+	c, target, key := &Client{HTTP: srv.Client()}, Target{URL: srv.URL}, Key{"u", "srv"}
+
+	// The first caller has no deadline and is stuck in initialize.
+	go func() { _, _ = c.Call(context.Background(), key, target, "tools/call", nil, nil) }()
+	<-reached
+
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := c.Call(ctx, key, target, "tools/list", nil, nil)
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("err = %v, want the deadline of the caller", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the second caller waits for the first one's initialize without a limit")
 	}
 }

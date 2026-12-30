@@ -123,6 +123,11 @@ type Client struct {
 }
 
 type session struct {
+	// opening holds one token while a caller runs initialize. The others wait
+	// on it and not on mu, so that their contexts can end the wait.
+	opening chan struct{}
+
+	// mu guards the fields below and is never held during a request.
 	mu       sync.Mutex
 	id       string
 	protocol string
@@ -202,7 +207,7 @@ func (c *Client) session(key Key) *session {
 	}
 	s, ok := c.sessions[key]
 	if !ok {
-		s = &session{}
+		s = &session{opening: make(chan struct{}, 1)}
 		c.sessions[key] = s
 	}
 	s.used = time.Now()
@@ -217,11 +222,25 @@ func (c *Client) reset(s *session, id string) {
 	}
 }
 
-func (c *Client) ensure(ctx context.Context, s *session, t Target) (id, protocol string, err error) {
+func (s *session) current() (id, protocol string, ready bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.ready {
-		return s.id, s.protocol, nil
+	return s.id, s.protocol, s.ready
+}
+
+func (c *Client) ensure(ctx context.Context, s *session, t Target) (id, protocol string, err error) {
+	if id, protocol, ready := s.current(); ready {
+		return id, protocol, nil
+	}
+	select {
+	case s.opening <- struct{}{}:
+		defer func() { <-s.opening }()
+	case <-ctx.Done():
+		return "", "", ctx.Err()
+	}
+	// The caller that held the token may have opened the session.
+	if id, protocol, ready := s.current(); ready {
+		return id, protocol, nil
 	}
 	version := c.Version
 	if version == "" {
@@ -249,8 +268,10 @@ func (c *Client) ensure(ctx context.Context, s *session, t Target) (id, protocol
 	if _, _, _, err := c.exchange(ctx, t, id, res.ProtocolVersion, "notifications/initialized", nil, nil); err != nil {
 		return "", "", err
 	}
+	s.mu.Lock()
 	s.id, s.protocol, s.ready = id, res.ProtocolVersion, true
-	return s.id, s.protocol, nil
+	s.mu.Unlock()
+	return id, res.ProtocolVersion, nil
 }
 
 // Initialize opens the session of key if it is not open and returns the
