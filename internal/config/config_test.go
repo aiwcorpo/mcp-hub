@@ -52,7 +52,7 @@ func TestLoadOIDC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !c.OIDC.Enabled() || c.OIDC.Issuer != "https://idp.corp.test/realm" || c.OIDC.Audience != "portal" || c.PublicURL != "https://hub.corp.test" ||
+	if !c.OIDC.Enabled() || c.OIDC.Issuer != "https://idp.corp.test/realm/" || c.OIDC.Audience != "portal" || c.PublicURL != "https://hub.corp.test" ||
 		c.OIDC.PublicClientID != "mcp-hub-cli" {
 		t.Fatalf("oidc = %+v, public = %q", c.OIDC, c.PublicURL)
 	}

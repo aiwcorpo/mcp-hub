@@ -226,3 +226,26 @@ func TestProviderWithPrivateCA(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Auth0 and authentik name an issuer that ends in a slash, and OpenID Connect
+// compares issuers as exact strings.
+func TestIssuerWithTrailingSlash(t *testing.T) {
+	f := newFakeIdP(t)
+	f.issuer = f.srv.URL + "/"
+	env := map[string]string{
+		"MCP_HUB_DATABASE_URL": "postgres://u@db/app", "MCP_HUB_BAO_ADDR": "http://bao:8200",
+		"MCP_HUB_BAO_ROLE_ID_FILE": "/s/role", "MCP_HUB_BAO_SECRET_ID_FILE": "/s/secret",
+		"MCP_HUB_PUBLIC_URL": "https://hub.test", "MCP_HUB_OIDC_ISSUER": f.issuer,
+		"MCP_HUB_OIDC_CLIENT_ID": "portal", "MCP_HUB_OIDC_CLIENT_SECRET": "s", "MCP_HUB_OIDC_AUDIENCE": "mcp-hub",
+	}
+	for _, discoveryURL := range []string{"", f.srv.URL} {
+		env["MCP_HUB_OIDC_DISCOVERY_URL"] = discoveryURL
+		cfg, err := config.Load(func(k string) string { return env[k] })
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := NewIdP(cfg.OIDC, cfg.PublicURL).VerifyAccessToken(context.Background(), f.token(t, nil)); err != nil {
+			t.Errorf("discovery URL %q: %v", discoveryURL, err)
+		}
+	}
+}
