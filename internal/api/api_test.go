@@ -366,6 +366,11 @@ func TestCallLogForAdmin(t *testing.T) {
 	if len(body["items"].([]any)) != 1 || body["next"].(float64) != 0 {
 		t.Fatalf("page 2 = %v", body)
 	}
+	// 2^32+2 would become 2 if it were converted before the bound.
+	_, body, _ = e.do(t, "hub-admin", "GET", "/api/v1/call-log?limit=4294967298", nil)
+	if len(body["items"].([]any)) != 3 || body["next"].(float64) != 0 {
+		t.Fatalf("huge limit = %v", body)
+	}
 }
 
 func TestSessionCookieNeedsCSRFToken(t *testing.T) {

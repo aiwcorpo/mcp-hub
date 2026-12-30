@@ -222,6 +222,13 @@ func queryInt(r *http.Request, name string) int64 {
 	return n
 }
 
+// queryLimit reads the page size at 32 bits, so the conversion to int cannot
+// wrap: a larger value comes back as the int32 maximum and is clamped.
+func queryLimit(r *http.Request) int {
+	n, _ := strconv.ParseInt(r.URL.Query().Get("limit"), 10, 32)
+	return store.ClampLimit(int(n))
+}
+
 func (a *API) audit(p *access.Principal, action, targetID string, detail map[string]any) store.AdminEntry {
 	return store.AdminEntry{ActorSub: p.Subject, ActorName: p.DisplayName(), Action: action, TargetType: "server", TargetID: targetID, Detail: detail}
 }
