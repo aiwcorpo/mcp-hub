@@ -1,0 +1,52 @@
+# Runs each Go fuzz target for a short while. go test -fuzz takes one target per run, so every target is a matrix
+# entry. The seeds also run as plain tests in the go job of ci.yml; this job looks for new inputs. A failing input is
+# uploaded so it can be added to testdata/fuzz as a regression case. Not a required check.
+name: fuzz
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - '**.go'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/fuzz.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  fuzz:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {package: ./internal/access, target: FuzzProposeClass}
+          - {package: ./internal/netguard, target: FuzzJudgeSpellings}
+          - {package: ./internal/mcp, target: FuzzDecodeMessage}
+          - {package: ./internal/oauth, target: FuzzParseChallenge}
+          - {package: ./internal/oauth, target: FuzzSameResource}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Fuzz
+        env:
+          PKG: ${{ matrix.package }}
+          TARGET: ${{ matrix.target }}
+        run: go test -run='^$' -fuzz="^${TARGET}\$" -fuzztime=20s "$PKG"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: ${{ matrix.package }}/testdata/fuzz/${{ matrix.target }}
+          if-no-files-found: ignore
+          retention-days: 14

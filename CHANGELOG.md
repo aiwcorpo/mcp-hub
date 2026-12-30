@@ -10,12 +10,14 @@ All notable changes to this project are documented here. The format follows
 
 - Releases carry the build provenance of their files as `mcp-hub-<version>.intoto.jsonl`, so the bundles, SBOMs and
   `SHA256SUMS` can be verified with `gh attestation verify --bundle` without the GitHub API. See SECURITY.md.
+- Go fuzz tests for the inputs that come from outside: tool annotations and class reconciliation, the outbound address
+  policy for other spellings of an address, the JSON-RPC request the hub authorizes, and the WWW-Authenticate header and
+  resource check of OAuth discovery. A `fuzz` workflow runs each target for 20 s.
 
 ### Fixed
 
 - A WWW-Authenticate parameter whose name is only whitespace ends the parsing of the header, like any other unreadable
   parameter, instead of being stored under an empty name.
-
 - `offline/build.sh` reads the platform of each saved image from the archive instead of `docker image inspect
   --platform`, which needs Docker 28.1. The bundles job of the 0.0.1 release failed on the runner's Docker 28.0.4, so
   0.0.1 shipped without prebuilt offline bundles. The script now needs Docker 28.0 or newer and `jq`, and says so when the
