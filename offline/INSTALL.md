@@ -144,7 +144,7 @@ JSON
 ### Local users, without an IdP (also the first administrator)
 
 ```bash
-kc create users -r $R -s username=<user> -s enabled=true
+kc create users -r $R -s username=<user> -s enabled=true -s email=<email> -s firstName=<first-name> -s lastName=<last-name>
 kc set-password -r $R --username <user> --new-password '<password>'
 U=$(kc get users -r $R -q username=<user> --fields id --format csv --noquotes)
 G=$(kc get groups -r $R -q search=mcp-admin --fields id --format csv --noquotes)
