@@ -186,6 +186,8 @@ export class CallsPage implements OnInit {
         return $localize`:@@calls.statusRefused:Credentials refused by the server`;
       case 'unavailable':
         return $localize`:@@calls.statusUnavailable:Server unavailable`;
+      case 'aborted':
+        return $localize`:@@calls.statusAborted:Connection closed before the answer`;
       case 'error':
         return $localize`:@@calls.statusError:Error from the server`;
       default:
