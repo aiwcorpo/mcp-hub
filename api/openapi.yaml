@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: mcp-hub API
-  version: 0.1.0
+  version: 0.0.1
   description: |
     REST API of the mcp-hub portal. Calls are authenticated either by the session
     cookie of the portal login, or by a bearer access token of the identity

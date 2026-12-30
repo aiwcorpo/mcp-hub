@@ -6,7 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-First public version, planned as 0.1.0. It contains:
+## [0.0.1] - 2026-12-30
+
+First public version. It contains:
 
 ### Added
 
@@ -52,5 +54,5 @@ First public version, planned as 0.1.0. It contains:
 - `scripts/quickstart.sh`, which shows an allowed and a refused tool call on the development stack.
 - Project documents: Apache-2.0 license, DCO sign-off, security policy, code of conduct.
 
-[Unreleased]: https://github.com/aiwcorpo/mcp-hub/commits/main
-[0.1.0]: https://github.com/aiwcorpo/mcp-hub/releases/tag/v0.1.0
+[Unreleased]: https://github.com/aiwcorpo/mcp-hub/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/aiwcorpo/mcp-hub/releases/tag/v0.0.1
