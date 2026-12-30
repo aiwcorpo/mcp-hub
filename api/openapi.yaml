@@ -9,9 +9,14 @@ info:
     use the cookie must send the token from `GET /session` in `X-CSRF-Token`.
     Bearer requests need no CSRF token.
 
-    Outside this API, `GET /oauth/callback` is the redirect URI of user OAuth to
-    systems. The authorization server sends the browser there; the hub completes
-    the connection and redirects to `/connections/{id}?oauth=connected|denied|failed`.
+    Outside this API, `GET /oauth/callback/{id}` is the redirect URI of user OAuth
+    to the system behind server `{id}`; every server has its own. The authorization
+    server sends the browser there; the hub completes the connection and redirects
+    to `/connections/{id}?oauth=connected|denied|failed`. A response that arrives on
+    the path of another server than the one the flow was started for, with an `iss`
+    parameter that differs from the stored issuer, or without `iss` when the
+    authorization server announced it (RFC 9207), is refused before the code is
+    exchanged and ends in `failed`.
   license:
     name: Apache-2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
@@ -329,7 +334,14 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/NoPAT"
+          description: |
+            The server does not use personal access tokens (`no_pat`), or an
+            administrator changed its address or kind while the token was being
+            stored (`conflict`); the token is then not kept.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
           $ref: "#/components/responses/Invalid"
     delete:
@@ -393,7 +405,8 @@ paths:
         Needs the portal session, not a bearer token. The state of the flow is
         bound to that session: the callback is accepted only from the same
         session, once, within ten minutes. Open `authorizationUrl` in the browser.
-        The authorization code is exchanged with PKCE (S256) at `/oauth/callback`.
+        The authorization code is exchanged with PKCE (S256) at
+        `/oauth/callback/{id}`, the `redirectUri` of the server.
         Remove the connection with `DELETE /servers/{id}/credential`.
       responses:
         "200":
@@ -418,7 +431,10 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          description: The server does not use OAuth (`no_oauth`).
+          description: |
+            The server does not use OAuth (`no_oauth`), or the stored client secret
+            was saved for another token URL or client id and must be entered again
+            by an administrator (`secret_unbound`).
           content:
             application/json:
               schema:
@@ -648,7 +664,8 @@ components:
           description: |
             Omitted or null removes the intermediary and its client secret. The
             client secret may be left out only when the token URL and the client
-            id are the same as before.
+            id are the same as before. The stored secret is bound to that token
+            URL and client id and is not sent when the server row differs.
     OAuthInput:
       type: object
       required: [clientId]
@@ -660,7 +677,9 @@ components:
         `authorizationUrl` and `tokenUrl` the hub discovers them from the 401
         answer of the server when the server is saved, and fills `scope` and
         `resource` from the metadata when they are empty. Changing the client id
-        or the token URL deletes the tokens users stored.
+        or the token URL deletes the tokens users stored. Every secret the hub
+        stores is bound to the origin, credential kind, token URL and client id
+        it was saved for, and is refused when the server no longer matches.
       properties:
         authorizationUrl:
           type: string
@@ -689,24 +708,47 @@ components:
           type: string
           format: uri
           description: RFC 8707 resource indicator sent with the authorization request and the code exchange.
+        issuer:
+          type: string
+          format: uri
+          description: |
+            Issuer identifier of the authorization server (RFC 8414), without
+            query or fragment. Optional. Filled from discovery when the endpoints
+            are left out. When set, an `iss` parameter in the authorization
+            response must equal it exactly.
+        issParameterSupported:
+          type: boolean
+          description: |
+            The authorization server announced
+            `authorization_response_iss_parameter_supported` (RFC 9207). A
+            response without `iss` is then refused. Set from discovery when the
+            endpoints are left out, otherwise as given.
     OAuthClient:
       type: object
-      required: [authorizationUrl, tokenUrl, clientId, scope, resource, redirectUri]
+      required: [authorizationUrl, tokenUrl, clientId, scope, resource, issuer, issParameterSupported, redirectUri]
       properties:
         authorizationUrl: {type: string}
         tokenUrl: {type: string}
         clientId: {type: string}
         scope: {type: string}
         resource: {type: string}
+        issuer: {type: string, description: Empty when none is stored.}
+        issParameterSupported: {type: boolean}
         redirectUri:
           type: string
-          description: Register this redirect URI at the authorization server.
+          description: |
+            Register this redirect URI at the authorization server. It is
+            `<public URL>/oauth/callback/<server id>`, so it is different for
+            every server.
     OAuthDiscovery:
       type: object
-      required: [resource, issuer, authorizationUrl, tokenUrl, scopes, registrationUrl]
+      required: [resource, issuer, authorizationUrl, tokenUrl, scopes, registrationUrl, issParameterSupported]
       properties:
         resource: {type: string}
         issuer: {type: string}
+        issParameterSupported:
+          type: boolean
+          description: The metadata announces authorization_response_iss_parameter_supported (RFC 9207).
         authorizationUrl: {type: string}
         tokenUrl: {type: string}
         scopes:

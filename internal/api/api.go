@@ -107,7 +107,7 @@ func (a *API) Register(mux *http.ServeMux) {
 		h := r.handler
 		mux.HandleFunc(r.Method+" "+r.Path, func(w http.ResponseWriter, req *http.Request) { h(a, w, req) })
 	}
-	mux.HandleFunc("GET "+oauth.CallbackPath, a.handleCallback)
+	mux.HandleFunc("GET "+oauth.CallbackPath+"/{id}", a.handleCallback)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "not_found", "no such API route")
 	})

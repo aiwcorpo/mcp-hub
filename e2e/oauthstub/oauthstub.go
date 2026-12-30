@@ -31,6 +31,10 @@ type Config struct {
 	ExpiresIn int
 	// Scope is announced in the 401 challenge and in the resource metadata.
 	Scope string
+	// IssParameter makes the stub announce
+	// authorization_response_iss_parameter_supported and add iss (RFC 9207)
+	// to every authorization response.
+	IssParameter bool
 }
 
 // Stats counts what the stub did.
@@ -55,6 +59,8 @@ type Stub struct {
 	access       map[string]bool
 	refresh      map[string]bool
 	denyNext     bool
+	issOverride  string
+	dropIss      bool
 	failRefresh  bool
 	stats        Stats
 	authorizeLog []url.Values
@@ -113,14 +119,18 @@ func (s *Stub) protectedResource(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Stub) metadata(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{
+	doc := map[string]any{
 		"issuer":                           base(r),
 		"authorization_endpoint":           base(r) + "/authorize",
 		"token_endpoint":                   base(r) + "/token",
 		"response_types_supported":         []string{"code"},
 		"grant_types_supported":            []string{"authorization_code", "refresh_token"},
 		"code_challenge_methods_supported": []string{"S256"},
-	})
+	}
+	if s.cfg.IssParameter {
+		doc["authorization_response_iss_parameter_supported"] = true
+	}
+	writeJSON(w, http.StatusOK, doc)
 }
 
 func random(prefix string) string {
@@ -135,6 +145,13 @@ func (s *Stub) authorize(w http.ResponseWriter, r *http.Request) {
 	s.authorizeLog = append(s.authorizeLog, q)
 	deny := s.denyNext
 	s.denyNext = false
+	iss := s.issOverride
+	if iss == "" && s.cfg.IssParameter {
+		iss = base(r)
+	}
+	if s.dropIss {
+		iss = ""
+	}
 	s.mu.Unlock()
 
 	if q.Get("client_id") != s.cfg.ClientID || q.Get("redirect_uri") != s.cfg.RedirectURI {
@@ -144,6 +161,9 @@ func (s *Stub) authorize(w http.ResponseWriter, r *http.Request) {
 	back, _ := url.Parse(s.cfg.RedirectURI)
 	out := back.Query()
 	out.Set("state", q.Get("state"))
+	if iss != "" {
+		out.Set("iss", iss)
+	}
 	defer func() {
 		back.RawQuery = out.Encode()
 		http.Redirect(w, r, back.String(), http.StatusFound)
@@ -293,6 +313,22 @@ func (s *Stub) DenyNextAuthorization() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.denyNext = true
+}
+
+// SetIssuer makes authorization responses carry iss=value, whatever the
+// stub's own issuer is, which plays an authorization server that is not the
+// one the hub was configured for. An empty value restores the default.
+func (s *Stub) SetIssuer(value string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.issOverride = value
+}
+
+// OmitIssuer removes iss from authorization responses.
+func (s *Stub) OmitIssuer(omit bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.dropIss = omit
 }
 
 // FailRefresh makes the token endpoint answer 503 to refresh requests.

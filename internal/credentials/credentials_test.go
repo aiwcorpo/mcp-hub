@@ -3,6 +3,8 @@ package credentials
 import (
 	"context"
 	"errors"
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -11,32 +13,36 @@ import (
 	"github.com/aiwcorpo/mcp-hub/internal/vault"
 )
 
+func patServer(id string) store.Server {
+	return store.Server{ID: id, DisplayName: id, URL: "https://x.test", CredentialKind: store.KindPAT, CreatedBy: "u"}
+}
+
 func newService(t *testing.T) (*Service, *vault.Memory, store.Store) {
 	t.Helper()
 	st := memory.New()
 	v := vault.NewMemory()
 	for _, id := range []string{"sample", "other"} {
-		if _, err := st.CreateServer(context.Background(), store.Server{ID: id, DisplayName: id, URL: "https://x.test", CredentialKind: store.KindPAT, CreatedBy: "u"}, store.AdminEntry{}); err != nil {
+		if _, err := st.CreateServer(context.Background(), patServer(id), store.AdminEntry{}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	return &Service{Store: st, Vault: v}, v, st
+	return &Service{Store: st, Vault: v, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}, v, st
 }
 
 func TestPATRoundTripKeepsSecretOutOfStore(t *testing.T) {
 	s, v, st := newService(t)
 	ctx := context.Background()
 
-	if _, err := s.GetPAT(ctx, "u/1", "sample"); !errors.Is(err, ErrNotConnected) {
+	if _, err := s.GetPAT(ctx, "u/1", patServer("sample")); !errors.Is(err, ErrNotConnected) {
 		t.Fatalf("before put: %v", err)
 	}
-	if err := s.PutPAT(ctx, "u/1", "sample", "pat-1"); err != nil {
+	if err := s.PutPAT(ctx, "u/1", patServer("sample"), "pat-1"); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutPAT(ctx, "u/1", "sample", "pat-2"); err != nil {
+	if err := s.PutPAT(ctx, "u/1", patServer("sample"), "pat-2"); err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.GetPAT(ctx, "u/1", "sample")
+	got, err := s.GetPAT(ctx, "u/1", patServer("sample"))
 	if err != nil || got != "pat-2" {
 		t.Fatalf("get = %q, %v", got, err)
 	}
@@ -49,7 +55,7 @@ func TestPATRoundTripKeepsSecretOutOfStore(t *testing.T) {
 		t.Fatalf("vault paths = %v", paths)
 	}
 
-	other, _ := s.GetPAT(ctx, "u/2", "sample")
+	other, _ := s.GetPAT(ctx, "u/2", patServer("sample"))
 	if other != "" {
 		t.Fatal("another user can read the token")
 	}
@@ -58,14 +64,14 @@ func TestPATRoundTripKeepsSecretOutOfStore(t *testing.T) {
 func TestDeleteRemovesSecretAndReference(t *testing.T) {
 	s, v, _ := newService(t)
 	ctx := context.Background()
-	_ = s.PutPAT(ctx, "u1", "sample", "a")
-	_ = s.PutPAT(ctx, "u2", "sample", "b")
-	_ = s.PutPAT(ctx, "u1", "other", "c")
+	_ = s.PutPAT(ctx, "u1", patServer("sample"), "a")
+	_ = s.PutPAT(ctx, "u2", patServer("sample"), "b")
+	_ = s.PutPAT(ctx, "u1", patServer("other"), "c")
 
 	if err := s.Delete(ctx, "u1", "sample"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetPAT(ctx, "u1", "sample"); !errors.Is(err, ErrNotConnected) {
+	if _, err := s.GetPAT(ctx, "u1", patServer("sample")); !errors.Is(err, ErrNotConnected) {
 		t.Fatalf("after delete: %v", err)
 	}
 	if err := s.Delete(ctx, "u1", "sample"); err != nil {
@@ -81,7 +87,7 @@ func TestDeleteRemovesSecretAndReference(t *testing.T) {
 	if len(v.Paths()) != 1 {
 		t.Fatalf("vault paths after server cleanup = %v", v.Paths())
 	}
-	if _, err := s.GetPAT(ctx, "u1", "other"); err != nil {
+	if _, err := s.GetPAT(ctx, "u1", patServer("other")); err != nil {
 		t.Fatalf("other server's token lost: %v", err)
 	}
 }

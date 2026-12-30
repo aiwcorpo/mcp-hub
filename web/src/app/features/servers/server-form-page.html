@@ -95,14 +95,15 @@
             @if (redirectUri()) {
               <p class="hint">
                 <ng-container i18n="@@form.redirectRegister"
-                  >Register this redirect URI at the authorization server:</ng-container
+                  >Register this redirect URI at the authorization server. It is different for every
+                  server:</ng-container
                 >
                 <code>{{ redirectUri() }}</code>
               </p>
             } @else {
               <p class="hint" i18n="@@form.redirectAfterSave">
                 After saving, the server page shows the redirect URI to register at the
-                authorization server.
+                authorization server. Every server has its own.
               </p>
             }
           </div>
@@ -169,6 +170,31 @@
             <span i18n="@@form.publicClient"
               >Public client: no secret is meant (needed when you change the client identifier or
               token URL and send no secret)</span
+            >
+          </label>
+          <div class="field wide">
+            <label for="oa-issuer" i18n="@@form.issuer">Issuer (optional)</label>
+            <input
+              id="oa-issuer"
+              name="oAuthIssuer"
+              type="url"
+              aria-describedby="oa-issuer-hint"
+              [(ngModel)]="f.oauth.issuer"
+            />
+            <p id="oa-issuer-hint" class="hint" i18n="@@form.issuerHint">
+              Identifier of the authorization server. When set, the hub refuses an authorization
+              response whose iss parameter differs from it.
+            </p>
+          </div>
+          <label class="choice wide">
+            <input
+              type="checkbox"
+              name="oAuthIssParameter"
+              [(ngModel)]="f.oauth.issParameterSupported"
+            />
+            <span i18n="@@form.issParameter"
+              >The authorization server adds iss to its responses (RFC 9207): refuse a response
+              without it</span
             >
           </label>
           <div class="field">

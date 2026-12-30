@@ -76,7 +76,7 @@ type ServerLookup interface {
 
 // PATSource returns the personal access token of a user for a server.
 type PATSource interface {
-	GetPAT(ctx context.Context, userSub, serverID string) (string, error)
+	GetPAT(ctx context.Context, userSub string, srv store.Server) (string, error)
 }
 
 // OAuthSource gives the access token of a user on a server of kind oauth.
@@ -365,7 +365,7 @@ func (g *Gateway) upstreamTarget(ctx context.Context, p *access.Principal, srv s
 	var userToken, userType, interToken string
 	switch srv.CredentialKind {
 	case store.KindPAT:
-		pat, err := g.PATs.GetPAT(ctx, p.Subject, srv.ID)
+		pat, err := g.PATs.GetPAT(ctx, p.Subject, srv)
 		if err != nil {
 			return upstream.Target{}, err
 		}
@@ -471,6 +471,7 @@ func isIntermediaryFailure(err error) bool {
 	var fe *intermediary.FetchError
 	return errors.As(err, &fe) ||
 		errors.Is(err, credentials.ErrNoIntermediarySecret) ||
+		errors.Is(err, credentials.ErrBindingMismatch) ||
 		errors.Is(err, intermediary.ErrNotConfigured)
 }
 

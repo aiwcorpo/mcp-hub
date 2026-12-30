@@ -37,7 +37,7 @@ broker service, no connector, no Redis, no nginx. A server is any MCP endpoint, 
 | `/api/v1/...` | REST API of the portal, described in `api/openapi.yaml` (the only contract of the project) |
 | `/mcp` | aggregated MCP endpoint, tools named `<server>__<tool>` |
 | `/mcp/<server>` | MCP endpoint of one server, original tool names |
-| `/oauth/callback` | redirect URI of user OAuth to systems |
+| `/oauth/callback/<server>` | redirect URI of user OAuth to the system behind one server; one per server |
 | `/auth/login`, `/auth/callback`, `/auth/logout` | OIDC login of the portal |
 | `/.well-known/oauth-protected-resource` | RFC 9728 metadata so that AI clients find the IdP |
 | `/healthz`, `/readyz` | probes |
@@ -90,6 +90,8 @@ Exactly three kinds. User credentials and intermediary secrets are stored in Ope
 | Intermediary (e.g. Kong), OAuth 2.0 client credentials | admin: token URL, client id, client secret, optional scope and audience | client secret; access token in memory only, cached until `min(expires_in, 3600) - 30` s, single flight |
 | User OAuth, authorization code with PKCE | admin: OAuth client (endpoints discovered from RFC 9728/8414 metadata when the server answers 401, or entered by hand); user: consent | client secret; access and refresh token per user and server |
 | PAT | user pastes it in the portal | the token per user and server |
+
+Binding: every secret above is stored together with what it was saved for, in the same OpenBao entry (one KV write, so the secret never exists without its binding, and a change of the Postgres row cannot rewrite it). A user's PAT or OAuth token carries the origin of the server URL (`scheme://host[:port]`, lower-case), the credential kind and, for OAuth, the token URL and client id; the intermediary secret and the OAuth client secret carry their token URL and client id. Every read (relay, refresh, connection status) compares the binding with the current server row. A user credential that does not match is deleted, logged once and treated as not connected; an intermediary or client secret that does not match is not sent and the administrator saves it again. The checks and deletions around the server update stay, but nothing depends on winning a race against them. Entries written before the binding existed count as mismatched: their provenance cannot be known, so they are not blessed; users connect again and administrators enter the secrets again once.
 
 User OAuth and PAT exclude each other on one server. The intermediary may be alone or combined with one of them.
 

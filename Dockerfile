@@ -8,7 +8,7 @@ RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -21,21 +21,21 @@ RUN export CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} \
  && go build -trimpath -ldflags "-s -w" -o /out/sample-server ./e2e/cmd/sample-server \
  && go build -trimpath -ldflags "-s -w" -o /out/intermediary-stub ./e2e/cmd/intermediary-stub
 
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS sample-server
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS sample-server
 RUN addgroup -g 10001 app && adduser -D -u 10001 -G app app
 COPY --from=build /out/sample-server /usr/local/bin/sample-server
 USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/sample-server"]
 
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS intermediary-stub
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS intermediary-stub
 RUN addgroup -g 10001 app && adduser -D -u 10001 -G app app
 COPY --from=build /out/intermediary-stub /usr/local/bin/intermediary-stub
 USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/intermediary-stub"]
 
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS mcp-hub
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS mcp-hub
 RUN addgroup -g 10001 app && adduser -D -u 10001 -G app app
 COPY --from=build /out/mcp-hub /usr/local/bin/mcp-hub
 USER 10001:10001

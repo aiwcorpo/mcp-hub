@@ -12,6 +12,7 @@ import (
 	"github.com/aiwcorpo/mcp-hub/internal/credentials"
 	"github.com/aiwcorpo/mcp-hub/internal/login"
 	"github.com/aiwcorpo/mcp-hub/internal/netguard"
+	"github.com/aiwcorpo/mcp-hub/internal/oauth"
 	"github.com/aiwcorpo/mcp-hub/internal/store"
 )
 
@@ -27,13 +28,20 @@ type oauthInput struct {
 	PublicClient bool   `json:"publicClient"`
 	Scope        string `json:"scope"`
 	Resource     string `json:"resource"`
+	// Issuer is the issuer identifier of the authorization server, optional.
+	// Discovery fills it when the endpoints are left out.
+	Issuer                string `json:"issuer"`
+	IssParameterSupported bool   `json:"issParameterSupported"`
 }
 
 func (o *oauthInput) store() store.OAuth {
 	if o == nil {
 		return store.OAuth{}
 	}
-	return store.OAuth{AuthorizationURL: o.AuthorizationURL, TokenURL: o.TokenURL, ClientID: o.ClientID, Scope: o.Scope, Resource: o.Resource}
+	return store.OAuth{
+		AuthorizationURL: o.AuthorizationURL, TokenURL: o.TokenURL, ClientID: o.ClientID, Scope: o.Scope, Resource: o.Resource,
+		Issuer: o.Issuer, IssParameterSupported: o.IssParameterSupported,
+	}
 }
 
 type oauthBody struct {
@@ -42,23 +50,33 @@ type oauthBody struct {
 	ClientID         string `json:"clientId"`
 	Scope            string `json:"scope"`
 	Resource         string `json:"resource"`
-	// RedirectURI is what the administrator registers at the authorization server.
+	Issuer           string `json:"issuer"`
+	// IssParameterSupported: the authorization server adds iss to its responses.
+	IssParameterSupported bool `json:"issParameterSupported"`
+	// RedirectURI is what the administrator registers at the authorization
+	// server for this server; every server has its own.
 	RedirectURI string `json:"redirectUri"`
 }
 
-func (a *API) oauthBody(o store.OAuth) *oauthBody {
-	b := &oauthBody{AuthorizationURL: o.AuthorizationURL, TokenURL: o.TokenURL, ClientID: o.ClientID, Scope: o.Scope, Resource: o.Resource}
+func (a *API) oauthBody(serverID string, o store.OAuth) *oauthBody {
+	b := &oauthBody{
+		AuthorizationURL: o.AuthorizationURL, TokenURL: o.TokenURL, ClientID: o.ClientID, Scope: o.Scope, Resource: o.Resource,
+		Issuer: o.Issuer, IssParameterSupported: o.IssParameterSupported,
+	}
 	if a.OAuth != nil {
-		b.RedirectURI = a.OAuth.RedirectURL()
+		b.RedirectURI = a.OAuth.RedirectURL(serverID)
 	}
 	return b
 }
 
-func oauthDetail(o store.OAuth) map[string]string {
+func oauthDetail(o store.OAuth) map[string]any {
 	if !o.Enabled() {
-		return map[string]string{}
+		return map[string]any{}
 	}
-	return map[string]string{"authorizationUrl": o.AuthorizationURL, "tokenUrl": o.TokenURL, "clientId": o.ClientID, "scope": o.Scope, "resource": o.Resource}
+	return map[string]any{
+		"authorizationUrl": o.AuthorizationURL, "tokenUrl": o.TokenURL, "clientId": o.ClientID, "scope": o.Scope, "resource": o.Resource,
+		"issuer": o.Issuer, "issParameterSupported": o.IssParameterSupported,
+	}
 }
 
 func (a *API) validURL(raw string) bool {
@@ -92,11 +110,31 @@ func (a *API) validateOAuth(in *oauthInput) (field, msg string) {
 			return "oauth", name + ": must be an absolute https URL without credentials or fragment"
 		}
 	}
+	if in.TokenURL != "" {
+		// Without endpoints the issuer may still come from discovery, which
+		// resolveOAuth checks again.
+		if f, m := a.validateIssuer(in); f != "" {
+			return f, m
+		}
+	}
 	if in.PublicClient && in.ClientSecret != "" {
 		return "oauth", "publicClient: cannot be combined with a clientSecret"
 	}
 	if err := credentials.ValidateOAuthClientSecret(in.ClientSecret); err != nil {
 		return "oauth", "clientSecret: " + err.Error()
+	}
+	return "", ""
+}
+
+func (a *API) validateIssuer(in *oauthInput) (field, msg string) {
+	if in.Issuer != "" {
+		u, err := url.Parse(in.Issuer)
+		if !a.validURL(in.Issuer) || err != nil || u.RawQuery != "" {
+			return "oauth", "issuer: must be an absolute https URL without credentials, query or fragment"
+		}
+	}
+	if in.IssParameterSupported && in.Issuer == "" {
+		return "oauth", "issuer: is required when issParameterSupported is set"
 	}
 	return "", ""
 }
@@ -115,13 +153,17 @@ func (a *API) resolveOAuth(ctx context.Context, in *serverInput) (field, msg str
 		return "oauth", "discovery failed, enter the endpoints by hand: " + describeDiscovery(err)
 	}
 	in.OAuth.AuthorizationURL, in.OAuth.TokenURL = d.AuthorizationURL, d.TokenURL
+	if in.OAuth.Issuer == "" {
+		in.OAuth.Issuer = d.Issuer
+	}
+	in.OAuth.IssParameterSupported = in.OAuth.IssParameterSupported || d.IssParameterSupported
 	if in.OAuth.Resource == "" {
 		in.OAuth.Resource = d.Resource
 	}
 	if in.OAuth.Scope == "" {
 		in.OAuth.Scope = strings.Join(d.Scopes, " ")
 	}
-	return "", ""
+	return a.validateIssuer(in.OAuth)
 }
 
 func describeDiscovery(err error) string {
@@ -213,6 +255,10 @@ func (a *API) authorize(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, err := a.OAuth.Begin(r.Context(), srv, p.Subject, sess.IDHash)
+	if errors.Is(err, credentials.ErrBindingMismatch) {
+		writeErr(w, http.StatusConflict, "secret_unbound", "the stored client secret was saved for another token URL or client id, an administrator must save the server again with the client secret")
+		return
+	}
 	if err != nil {
 		a.serverError(w, r, err)
 		return
@@ -228,7 +274,8 @@ const (
 	oauthFailed    = "failed"
 )
 
-// handleCallback is the redirect URI of user OAuth to systems.
+// handleCallback is the redirect URI of user OAuth to systems, one per server
+// (/oauth/callback/<server id>).
 func (a *API) handleCallback(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
@@ -253,6 +300,32 @@ func (a *API) handleCallback(w http.ResponseWriter, r *http.Request) {
 	done := func(outcome string) {
 		http.Redirect(w, r, "/connections/"+url.PathEscape(flow.ServerID)+"?oauth="+outcome, http.StatusFound)
 	}
+	// The state names the server the flow was started for. A response that
+	// arrives on the redirect URI of another server was meant for another
+	// authorization server and must not be exchanged here.
+	if r.PathValue("id") != flow.ServerID {
+		a.Log.Warn("oauth: callback on the redirect URI of another server", "flow_server", flow.ServerID, "path_server", safeLog(r.PathValue("id")), "user", p.DisplayName())
+		http.Error(w, "The authorization response does not belong to this server. Start again from the portal.", http.StatusBadRequest)
+		return
+	}
+	srv, err := a.Store.GetServer(r.Context(), flow.ServerID)
+	if err != nil || srv.CredentialKind != store.KindOAuth || !visible(p, srv.ID) {
+		done(oauthFailed)
+		return
+	}
+	// The response answers the request the flow started, so the issuer rules
+	// are those of that moment. An edit of them since leaves a flow nobody
+	// can vouch for.
+	if started := flow.Started(); started.OAuth.AuthorizationURL != srv.OAuth.AuthorizationURL || started.OAuth.Issuer != srv.OAuth.Issuer || started.OAuth.IssParameterSupported != srv.OAuth.IssParameterSupported {
+		a.Log.Warn("oauth: server settings changed during the authorization", "server", srv.ID, "user", p.DisplayName())
+		done(oauthFailed)
+		return
+	}
+	if err := oauth.CheckIssuer(flow.Started(), q.Get("iss"), q.Has("iss")); err != nil {
+		a.Log.Warn("oauth: authorization response refused", "server", srv.ID, "user", p.DisplayName(), "err", err, "iss", safeLog(q.Get("iss")))
+		done(oauthFailed)
+		return
+	}
 
 	if e := q.Get("error"); e != "" {
 		a.Log.Info("oauth: authorization not granted", "server", flow.ServerID, "user", p.DisplayName(), "error", safeLog(e))
@@ -263,17 +336,12 @@ func (a *API) handleCallback(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	srv, err := a.Store.GetServer(r.Context(), flow.ServerID)
-	if err != nil || srv.CredentialKind != store.KindOAuth || !visible(p, srv.ID) {
-		done(oauthFailed)
-		return
-	}
 	code := q.Get("code")
 	if code == "" {
 		done(oauthFailed)
 		return
 	}
-	if err := a.OAuth.Exchange(r.Context(), srv, flow, code); err != nil {
+	if err := a.OAuth.Exchange(r.Context(), flow, code); err != nil {
 		a.Log.Warn("oauth: code exchange failed", "server", srv.ID, "user", p.DisplayName(), "err", err)
 		done(oauthFailed)
 		return

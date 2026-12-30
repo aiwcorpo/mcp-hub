@@ -487,6 +487,8 @@ func TestOAuthServerValidation(t *testing.T) {
 		"userinfo in endpoint": with("authorizationUrl", "https://u:p@as.corp.test/authorize"),
 		"control in scope":     with("scope", "a\nb"),
 		"control in secret":    with("clientSecret", "a\nb"),
+		"flag without issuer":  with("issParameterSupported", true),
+		"issuer with query":    with("issuer", "https://as.corp.test/?x=1"),
 		"no section":           func() map[string]any { b := oauthServerBody("sample"); delete(b, "oauth"); return b }(),
 		"nothing to discover":  with("tokenUrl", ""),
 		"discovery unavailable": func() map[string]any {
@@ -568,5 +570,22 @@ func TestOAuthServerLifecycle(t *testing.T) {
 	}
 	if p := e.vault.Paths(); len(p) != 0 {
 		t.Fatalf("deleting the server left %v", p)
+	}
+}
+
+func TestOAuthPublicMarkerDropsStoredSecret(t *testing.T) {
+	e := newEnv(t, false)
+	if status, _, _ := e.do(t, "hub-admin", "POST", "/api/v1/servers", oauthServerBody("sample")); status != 201 {
+		t.Fatal("create")
+	}
+	b := oauthServerBody("sample")
+	o := b["oauth"].(map[string]any)
+	delete(o, "clientSecret")
+	o["publicClient"] = true
+	if status, got, _ := e.do(t, "hub-admin", "PUT", "/api/v1/servers/sample", b); status != 200 {
+		t.Fatalf("mark public = %d %v", status, got)
+	}
+	if p := e.vault.Paths(); len(p) != 0 {
+		t.Fatalf("the secret of a client marked public is still stored: %v", p)
 	}
 }

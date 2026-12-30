@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/url"
@@ -99,14 +100,14 @@ func (a *API) toBody(s store.Server, p *access.Principal, connected map[string]b
 			b.Intermediary = &intermediaryBody{TokenURL: i.TokenURL, ClientID: i.ClientID, Scope: i.Scope, Audience: i.Audience}
 		}
 		if s.OAuth.Enabled() {
-			b.OAuth = a.oauthBody(s.OAuth)
+			b.OAuth = a.oauthBody(s.ID, s.OAuth)
 		}
 	}
 	return b
 }
 
 func (a *API) connectedSet(r *http.Request, p *access.Principal) (map[string]bool, error) {
-	refs, err := a.Store.ListUserCredentialRefs(r.Context(), p.Subject)
+	refs, err := a.Creds.Connections(r.Context(), p.Subject)
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +227,7 @@ func (a *API) createServer(w http.ResponseWriter, r *http.Request) {
 	if srv.Intermediary.Enabled() {
 		// The secret goes in after the row, because the secret of an existing
 		// server with the same id must not be overwritten by a create that fails.
-		if err := a.Creds.PutIntermediarySecret(r.Context(), srv.ID, in.Intermediary.ClientSecret); err != nil {
+		if err := a.Creds.PutIntermediarySecret(r.Context(), created, in.Intermediary.ClientSecret); err != nil {
 			_ = a.Store.DeleteServer(r.Context(), srv.ID, a.audit(p, "server.create_rolled_back", srv.ID, nil))
 			a.serverError(w, r, err)
 			return
@@ -234,7 +235,7 @@ func (a *API) createServer(w http.ResponseWriter, r *http.Request) {
 		a.forgetToken(srv.ID)
 	}
 	if srv.OAuth.Enabled() {
-		if err := a.Creds.PutOAuthClientSecret(r.Context(), srv.ID, in.OAuth.ClientSecret); err != nil {
+		if err := a.Creds.PutOAuthClientSecret(r.Context(), created, in.OAuth.ClientSecret); err != nil {
 			_ = a.Store.DeleteServer(r.Context(), srv.ID, a.audit(p, "server.create_rolled_back", srv.ID, nil))
 			a.serverError(w, r, err)
 			return
@@ -279,6 +280,11 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		invalidField(w, f, msg)
 		return
 	}
+	if old.CredentialKind == store.KindOAuth && old.OAuth.Issuer != "" && (in.OAuth == nil || in.OAuth.Issuer == "") {
+		// A client that predates the field sends it empty. The edit is
+		// audited, the log says what protection it dropped.
+		a.Log.Warn("oauth: issuer check removed by a server update", "server", id)
+	}
 	newInter := in.Intermediary.store()
 	var newOAuth store.OAuth
 	if in.CredentialKind == store.KindOAuth {
@@ -286,9 +292,11 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 	}
 	newSecret := ""
 	originChanged := !sameOrigin(old.URL, in.URL)
+	interEndpointChanged := false
 	if in.Intermediary != nil {
 		newSecret = in.Intermediary.ClientSecret
 		endpointChanged := !old.Intermediary.Enabled() || originChanged || old.Intermediary.TokenURL != newInter.TokenURL || old.Intermediary.ClientID != newInter.ClientID
+		interEndpointChanged = endpointChanged
 		switch {
 		case newSecret == "" && endpointChanged:
 			invalidField(w, "intermediary", "clientSecret: required when the server URL host, the token URL or the client id is new or changed")
@@ -312,6 +320,23 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 			a.serverError(w, r, err)
 			return
 		}
+	}
+	// The old client secret goes before the row changes: if writing the new
+	// one fails after the commit, the hub then has no secret for the new
+	// token URL instead of sending the old one there.
+	if old.OAuth.Enabled() && (clientChanged || !newOAuth.Enabled() || in.OAuth.PublicClient) {
+		if err := a.Creds.DeleteOAuthClientSecret(r.Context(), id); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+	}
+	// The same holds for the intermediary secret and its token endpoint.
+	if old.Intermediary.Enabled() && (interEndpointChanged || !newInter.Enabled()) {
+		if err := a.Creds.DeleteIntermediarySecret(r.Context(), id); err != nil {
+			a.serverError(w, r, err)
+			return
+		}
+		a.forgetToken(id)
 	}
 	srv := store.Server{ID: id, DisplayName: strings.TrimSpace(in.DisplayName), URL: in.URL, CredentialKind: in.CredentialKind, Intermediary: newInter, OAuth: newOAuth}
 	changes := map[string]any{}
@@ -346,10 +371,22 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, r, err)
 		return
 	}
+	// Runs before anything below can fail and return, on a context that a
+	// client disconnect cannot cancel.
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+	defer cancel()
+	if old.CredentialKind != in.CredentialKind || originChanged || clientChanged {
+		// Second pass after the commit: a token stored between the first
+		// deletion and the commit is removed here, and one stored after this
+		// is refused by the check in putCredential.
+		if err := a.Creds.DeleteAllForServer(cleanupCtx, id); err != nil {
+			a.Log.Error("api: credentials of a changed server left behind", "server", id, "err", err)
+		}
+	}
 	if newSecret != "" {
 		// Written only after the row is committed, so a failed update never
 		// leaves the new secret next to the old token URL.
-		if err := a.Creds.PutIntermediarySecret(r.Context(), id, newSecret); err != nil {
+		if err := a.Creds.PutIntermediarySecret(r.Context(), updated, newSecret); err != nil {
 			a.forgetToken(id)
 			a.serverError(w, r, err)
 			return
@@ -360,18 +397,9 @@ func (a *API) updateServer(w http.ResponseWriter, r *http.Request) {
 		// A changed client takes its secret from this request, an empty one
 		// meaning a public client; an unchanged client keeps its secret unless
 		// a new one is sent.
-		if err := a.Creds.PutOAuthClientSecret(r.Context(), id, in.OAuth.ClientSecret); err != nil {
+		if err := a.Creds.PutOAuthClientSecret(r.Context(), updated, in.OAuth.ClientSecret); err != nil {
 			a.serverError(w, r, err)
 			return
-		}
-	case old.OAuth.Enabled() && !newOAuth.Enabled():
-		if err := a.Creds.DeleteOAuthClientSecret(r.Context(), id); err != nil {
-			a.Log.Error("api: OAuth client secret of a server left behind", "server", id, "err", err)
-		}
-	}
-	if old.Intermediary.Enabled() && !newInter.Enabled() {
-		if err := a.Creds.DeleteIntermediarySecret(r.Context(), id); err != nil {
-			a.Log.Error("api: intermediary secret of a server left behind", "server", id, "err", err)
 		}
 	}
 	a.forgetToken(id)
@@ -530,8 +558,22 @@ func (a *API) putCredential(w http.ResponseWriter, r *http.Request) {
 		invalidField(w, "token", err.Error())
 		return
 	}
-	if err := a.Creds.PutPAT(r.Context(), p.Subject, s.ID, in.Token); err != nil {
+	if err := a.Creds.PutPAT(r.Context(), p.Subject, s, in.Token); err != nil {
 		a.serverError(w, r, err)
+		return
+	}
+	// An administrator may have moved the server to another origin or kind
+	// while the token was being stored; updateServer deletes credentials
+	// before its commit, so a token written in between would outlive it.
+	// A client that disconnects now must not skip the check and the cleanup.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
+	defer cancel()
+	cur, err := a.Store.GetServer(ctx, s.ID)
+	if err != nil || cur.CredentialKind != store.KindPAT || !sameOrigin(cur.URL, s.URL) {
+		if derr := a.Creds.Delete(ctx, p.Subject, s.ID); derr != nil {
+			a.Log.Error("api: token stored for a changed server left behind", "server", s.ID, "err", derr)
+		}
+		writeErr(w, http.StatusConflict, "conflict", "the server changed while the token was stored; check it and store the token again")
 		return
 	}
 	a.Log.Info("credential stored", "user", p.DisplayName(), "server", s.ID, "kind", store.KindPAT)
@@ -561,7 +603,7 @@ func (a *API) listConnections(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	refs, err := a.Store.ListUserCredentialRefs(r.Context(), p.Subject)
+	refs, err := a.Creds.Connections(r.Context(), p.Subject)
 	if err != nil {
 		a.serverError(w, r, err)
 		return
