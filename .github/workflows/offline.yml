@@ -1,0 +1,59 @@
+# Builds the offline bundles the way the release workflow does, on pull requests that touch them, so a broken
+# offline/build.sh shows up before a tag instead of after the image is published. It pulls the published 0.0.1 image
+# by digest (public, no login) and builds under a version that is never released. Nothing is pushed or uploaded.
+name: offline
+on:
+  pull_request:
+    paths:
+      - 'offline/**'
+      - 'compose.yaml'
+      - '.env.example'
+      - 'scripts/lib.sh'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: offline-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  APP_IMAGE: ghcr.io/aiwcorpo/mcp-hub@sha256:de9a694a5eb9ea939495a2f8049094badf254a7ba0cc6a80ef670a4259c1c2d2
+jobs:
+  bundles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      # Same daemon setup as the bundles job of release.yml.
+      - name: Docker with the containerd image store
+        run: |
+          f=/etc/docker/daemon.json
+          [ -s "$f" ] || echo '{}' | sudo tee "$f" >/dev/null
+          sudo jq '.features = ((.features // {}) + {"containerd-snapshotter": true})' "$f" | sudo tee "$f.new" >/dev/null
+          sudo mv "$f.new" "$f"
+          sudo systemctl restart docker
+          docker info --format '{{ .DriverStatus }}' | grep -q io.containerd.snapshotter
+          docker version --format 'Docker {{.Server.Version}}, API {{.Server.APIVersion}}'
+      - name: Offline bundle
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: offline/build.sh -v 0.0.0-ci -a "$ARCH" -o "$RUNNER_TEMP/dist" -i "$APP_IMAGE"
+      - name: Bundle checksums
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          cd "$RUNNER_TEMP/dist"
+          sha256sum -c SHA256SUMS
+          tar -xzf "mcp-hub-offline-0.0.0-ci-linux-$ARCH.tar.gz"
+          cd "mcp-hub-offline-0.0.0-ci-linux-$ARCH/images" && sha256sum -c SHA256SUMS

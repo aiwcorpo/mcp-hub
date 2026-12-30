@@ -12,7 +12,7 @@
 #            digest that image signed instead of rebuilding it. The package must be public: there is no login here.
 #   release  contents, id-token, attestations: write. No checkout and no build tool; assembles SHA256SUMS, attests the
 #            release files and creates the draft release.
-# Not run yet at the time of writing: checked with actionlint, not by a tag push.
+# The bundles job is also exercised on pull requests by offline.yml, without publishing.
 name: release
 
 on:
