@@ -8,7 +8,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/aiwcorpo/mcp-hub/internal/store"
 	"github.com/aiwcorpo/mcp-hub/internal/vault"
@@ -48,14 +50,19 @@ func ValidateIntermediarySecret(secret string) error {
 
 func intermediaryPath(serverID string) string { return "intermediary/" + serverID }
 
-// PutIntermediarySecret stores the client secret of a server's intermediary.
-func (s *Service) PutIntermediarySecret(ctx context.Context, serverID, secret string) error {
-	return s.Vault.Put(ctx, intermediaryPath(serverID), map[string]string{intermediarySecretField: secret})
+// PutIntermediarySecret stores the client secret of the intermediary of srv,
+// bound to the token URL and client id srv has now.
+func (s *Service) PutIntermediarySecret(ctx context.Context, srv store.Server, secret string) error {
+	data := withBinding(map[string]string{intermediarySecretField: secret}, IntermediaryBinding(srv))
+	return s.Vault.Put(ctx, intermediaryPath(srv.ID), data)
 }
 
 // GetIntermediarySecret returns the client secret of a server's intermediary.
-func (s *Service) GetIntermediarySecret(ctx context.Context, serverID string) (string, error) {
-	data, err := s.Vault.Get(ctx, intermediaryPath(serverID))
+// srv is the snapshot the caller sends the secret to: the secret is refused,
+// with ErrBindingMismatch, unless it was saved for the token URL, client id
+// and origin of srv and srv is still what the stored row says.
+func (s *Service) GetIntermediarySecret(ctx context.Context, srv store.Server) (string, error) {
+	data, err := s.Vault.Get(ctx, intermediaryPath(srv.ID))
 	if errors.Is(err, vault.ErrNotFound) {
 		return "", ErrNoIntermediarySecret
 	}
@@ -64,6 +71,18 @@ func (s *Service) GetIntermediarySecret(ctx context.Context, serverID string) (s
 	}
 	if data[intermediarySecretField] == "" {
 		return "", ErrNoIntermediarySecret
+	}
+	// The row is read after the secret, so it is at least as new as the
+	// binding the secret was saved with.
+	cur, err := s.currentServer(ctx, srv.ID)
+	if errors.Is(err, ErrNotConnected) {
+		return "", ErrNoIntermediarySecret
+	}
+	if err != nil {
+		return "", err
+	}
+	if err := s.checkAdminSecret(srv.ID, data, IntermediaryBinding(srv), IntermediaryBinding(cur)); err != nil {
+		return "", err
 	}
 	return data[intermediarySecretField], nil
 }
@@ -77,6 +96,10 @@ func (s *Service) DeleteIntermediarySecret(ctx context.Context, serverID string)
 type Service struct {
 	Store store.Store
 	Vault vault.Secrets
+	// Log receives binding mismatches; slog.Default when nil.
+	Log *slog.Logger
+
+	mismatches onceLog
 }
 
 // path is where a user's PAT for a server lives under the KV mount. The
@@ -105,37 +128,39 @@ func ValidatePAT(token string) error {
 	return nil
 }
 
-// PutPAT stores the token of a user, replacing an earlier one. The secret is
+// PutPAT stores the token of a user for the server as srv describes it,
+// replacing an earlier one, and records what it is bound to. The secret is
 // written before the reference so that a reference never points at nothing.
-func (s *Service) PutPAT(ctx context.Context, userSub, serverID, token string) error {
-	p := path(serverID, userSub)
-	if err := s.Vault.Put(ctx, p, map[string]string{patField: token}); err != nil {
+func (s *Service) PutPAT(ctx context.Context, userSub string, srv store.Server, token string) error {
+	p := path(srv.ID, userSub)
+	if err := s.Vault.Put(ctx, p, withBinding(map[string]string{patField: token}, UserBinding(srv))); err != nil {
 		return err
 	}
-	err := s.Store.PutCredentialRef(ctx, store.CredentialRef{UserSub: userSub, ServerID: serverID, Kind: store.KindPAT, VaultPath: p})
+	err := s.Store.PutCredentialRef(ctx, store.CredentialRef{UserSub: userSub, ServerID: srv.ID, Kind: store.KindPAT, VaultPath: p})
 	if err != nil {
 		// The server may have been deleted between the write and the
 		// reference. With no reference the secret is unreachable, so remove it.
-		if _, gerr := s.Store.GetCredentialRef(ctx, userSub, serverID); errors.Is(gerr, store.ErrNotFound) {
+		if _, gerr := s.Store.GetCredentialRef(ctx, userSub, srv.ID); errors.Is(gerr, store.ErrNotFound) {
 			_ = s.Vault.Delete(ctx, p)
 		}
 	}
 	return err
 }
 
-// GetPAT returns the token of a user for a server.
-func (s *Service) GetPAT(ctx context.Context, userSub, serverID string) (string, error) {
-	ref, err := s.Store.GetCredentialRef(ctx, userSub, serverID)
-	if errors.Is(err, store.ErrNotFound) {
-		return "", ErrNotConnected
-	}
+// GetPAT returns the token of a user for the server as srv describes it, or
+// ErrNotConnected when there is none or it was saved for another origin or
+// credential kind than srv has. srv is the snapshot the caller sends the token
+// to, so the destination is the one the token was bound to whatever an admin
+// does meanwhile.
+func (s *Service) GetPAT(ctx context.Context, userSub string, srv store.Server) (string, error) {
+	ref, err := s.Ref(ctx, userSub, srv.ID)
 	if err != nil {
 		return "", err
 	}
-	data, err := s.Vault.Get(ctx, ref.VaultPath)
-	if errors.Is(err, vault.ErrNotFound) {
+	if ref.Kind != store.KindPAT {
 		return "", ErrNotConnected
 	}
+	data, err := s.verified(ctx, ref, &srv)
 	if err != nil {
 		return "", err
 	}
@@ -146,13 +171,106 @@ func (s *Service) GetPAT(ctx context.Context, userSub, serverID string) (string,
 	return tok, nil
 }
 
-// Status returns the reference of a user's credential without touching the vault.
-func (s *Service) Status(ctx context.Context, userSub, serverID string) (store.CredentialRef, error) {
+// Ref returns the reference of a user's credential as stored, without
+// reading the vault. Use Status for what a user is shown.
+func (s *Service) Ref(ctx context.Context, userSub, serverID string) (store.CredentialRef, error) {
 	ref, err := s.Store.GetCredentialRef(ctx, userSub, serverID)
 	if errors.Is(err, store.ErrNotFound) {
 		return ref, ErrNotConnected
 	}
 	return ref, err
+}
+
+// Status returns the reference of a user's credential if it is usable: the
+// secret exists and is bound to the server as it is now. One that is not is
+// deleted and reported as ErrNotConnected.
+func (s *Service) Status(ctx context.Context, userSub, serverID string) (store.CredentialRef, error) {
+	ref, err := s.Ref(ctx, userSub, serverID)
+	if err != nil {
+		return ref, err
+	}
+	if _, err := s.verified(ctx, ref, nil); err != nil {
+		return store.CredentialRef{}, err
+	}
+	return ref, nil
+}
+
+// Connections returns the usable credential references of a user, dropping
+// the ones whose binding no longer matches their server.
+func (s *Service) Connections(ctx context.Context, userSub string) ([]store.CredentialRef, error) {
+	refs, err := s.Store.ListUserCredentialRefs(ctx, userSub)
+	if err != nil {
+		return nil, err
+	}
+	out := refs[:0]
+	for _, ref := range refs {
+		if _, err := s.verified(ctx, ref, nil); err != nil {
+			if errors.Is(err, ErrNotConnected) {
+				continue
+			}
+			return nil, err
+		}
+		out = append(out, ref)
+	}
+	return out, nil
+}
+
+// verified reads the vault entry of a user credential and checks that it is
+// bound to the server row as it is now. On a mismatch the credential is
+// deleted, logged once, and ErrNotConnected is returned: whatever an edit of
+// the server, or a race with one, did to the row, a secret never outlives the
+// origin, kind and OAuth client it was saved for.
+//
+// snap, when set, is the server the caller is about to send the secret to. The
+// binding must match it as well, without deleting anything: a mismatch there
+// means the caller works from an older row than the credential, which is the
+// fresh one.
+func (s *Service) verified(ctx context.Context, ref store.CredentialRef, snap *store.Server) (map[string]string, error) {
+	data, err := s.Vault.Get(ctx, ref.VaultPath)
+	if errors.Is(err, vault.ErrNotFound) {
+		return nil, ErrNotConnected
+	}
+	if err != nil {
+		return nil, err
+	}
+	// The row is read after the secret, so it is at least as new as the
+	// binding the secret was saved with.
+	srv, err := s.currentServer(ctx, ref.ServerID)
+	if err != nil {
+		return nil, err
+	}
+	diff := mismatch(data, UserBinding(srv))
+	if diff == "" && ref.Kind != srv.CredentialKind {
+		diff = "kind"
+	}
+	if diff != "" {
+		s.dropMismatched(ctx, ref, diff)
+		return nil, ErrNotConnected
+	}
+	if snap != nil && mismatch(data, UserBinding(*snap)) != "" {
+		return nil, ErrNotConnected
+	}
+	return data, nil
+}
+
+func (s *Service) dropMismatched(ctx context.Context, ref store.CredentialRef, diff string) {
+	// A disconnected client must not leave the secret behind, and a newer
+	// credential stored by the user meanwhile must not be removed. The
+	// reference goes first and only if it is still the one that was read; the
+	// secret is unreachable without it.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	gone, err := s.Store.DeleteCredentialRefAt(ctx, ref.UserSub, ref.ServerID, ref.UpdatedAt)
+	if err == nil && gone {
+		err = s.Vault.Delete(ctx, ref.VaultPath)
+	}
+	if err != nil {
+		s.log().Error("credentials: cannot remove a credential whose binding does not match", "server", ref.ServerID, "err", err)
+		return
+	}
+	if gone && s.mismatches.first(ref.VaultPath+"\x00"+ref.UpdatedAt.String()) {
+		s.log().Warn("credentials: credential removed, it was saved for a different server configuration", "server", ref.ServerID, "kind", ref.Kind, "differs", diff)
+	}
 }
 
 // Delete removes a user's credential. The secret goes first: if that fails

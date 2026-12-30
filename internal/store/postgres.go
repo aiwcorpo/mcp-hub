@@ -86,11 +86,11 @@ func (p *Postgres) inTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	return tx.Commit(ctx)
 }
 
-const serverColumns = "id, display_name, url, credential_kind, intermediary_token_url, intermediary_client_id, intermediary_scope, intermediary_audience, oauth_authorization_url, oauth_token_url, oauth_client_id, oauth_scope, oauth_resource, created_by, created_at, updated_at"
+const serverColumns = "id, display_name, url, credential_kind, intermediary_token_url, intermediary_client_id, intermediary_scope, intermediary_audience, oauth_authorization_url, oauth_token_url, oauth_client_id, oauth_scope, oauth_resource, oauth_issuer, oauth_iss_parameter_supported, created_by, created_at, updated_at"
 
 func scanServer(row pgx.Row) (Server, error) {
 	var s Server
-	err := row.Scan(&s.ID, &s.DisplayName, &s.URL, &s.CredentialKind, &s.Intermediary.TokenURL, &s.Intermediary.ClientID, &s.Intermediary.Scope, &s.Intermediary.Audience, &s.OAuth.AuthorizationURL, &s.OAuth.TokenURL, &s.OAuth.ClientID, &s.OAuth.Scope, &s.OAuth.Resource, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt)
+	err := row.Scan(&s.ID, &s.DisplayName, &s.URL, &s.CredentialKind, &s.Intermediary.TokenURL, &s.Intermediary.ClientID, &s.Intermediary.Scope, &s.Intermediary.Audience, &s.OAuth.AuthorizationURL, &s.OAuth.TokenURL, &s.OAuth.ClientID, &s.OAuth.Scope, &s.OAuth.Resource, &s.OAuth.Issuer, &s.OAuth.IssParameterSupported, &s.CreatedBy, &s.CreatedAt, &s.UpdatedAt)
 	return s, mapErr(err)
 }
 
@@ -120,10 +120,10 @@ func (p *Postgres) CreateServer(ctx context.Context, s Server, audit AdminEntry)
 	err := p.inTx(ctx, func(tx pgx.Tx) error {
 		var err error
 		out, err = scanServer(tx.QueryRow(ctx, `INSERT INTO servers (id, display_name, url, credential_kind, intermediary_token_url, intermediary_client_id, intermediary_scope, intermediary_audience,
-			oauth_authorization_url, oauth_token_url, oauth_client_id, oauth_scope, oauth_resource, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING `+serverColumns,
+			oauth_authorization_url, oauth_token_url, oauth_client_id, oauth_scope, oauth_resource, oauth_issuer, oauth_iss_parameter_supported, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING `+serverColumns,
 			s.ID, s.DisplayName, s.URL, s.CredentialKind, s.Intermediary.TokenURL, s.Intermediary.ClientID, s.Intermediary.Scope, s.Intermediary.Audience,
-			s.OAuth.AuthorizationURL, s.OAuth.TokenURL, s.OAuth.ClientID, s.OAuth.Scope, s.OAuth.Resource, s.CreatedBy))
+			s.OAuth.AuthorizationURL, s.OAuth.TokenURL, s.OAuth.ClientID, s.OAuth.Scope, s.OAuth.Resource, s.OAuth.Issuer, s.OAuth.IssParameterSupported, s.CreatedBy))
 		if err != nil {
 			return err
 		}
@@ -159,10 +159,10 @@ func (p *Postgres) UpdateServer(ctx context.Context, s Server, audit AdminEntry)
 		var err error
 		out, err = scanServer(tx.QueryRow(ctx, `UPDATE servers SET display_name = $2, url = $3, credential_kind = $4,
 			intermediary_token_url = $5, intermediary_client_id = $6, intermediary_scope = $7, intermediary_audience = $8,
-			oauth_authorization_url = $9, oauth_token_url = $10, oauth_client_id = $11, oauth_scope = $12, oauth_resource = $13, updated_at = now()
+			oauth_authorization_url = $9, oauth_token_url = $10, oauth_client_id = $11, oauth_scope = $12, oauth_resource = $13, oauth_issuer = $14, oauth_iss_parameter_supported = $15, updated_at = now()
 			WHERE id = $1 RETURNING `+serverColumns, s.ID, s.DisplayName, s.URL, s.CredentialKind,
 			s.Intermediary.TokenURL, s.Intermediary.ClientID, s.Intermediary.Scope, s.Intermediary.Audience,
-			s.OAuth.AuthorizationURL, s.OAuth.TokenURL, s.OAuth.ClientID, s.OAuth.Scope, s.OAuth.Resource))
+			s.OAuth.AuthorizationURL, s.OAuth.TokenURL, s.OAuth.ClientID, s.OAuth.Scope, s.OAuth.Resource, s.OAuth.Issuer, s.OAuth.IssParameterSupported))
 		if err != nil {
 			return err
 		}
@@ -356,6 +356,11 @@ func (p *Postgres) ListServerCredentialRefs(ctx context.Context, serverID string
 func (p *Postgres) DeleteCredentialRef(ctx context.Context, userSub, serverID string) error {
 	_, err := p.pool.Exec(ctx, `DELETE FROM credential_refs WHERE user_sub = $1 AND server_id = $2`, userSub, serverID)
 	return err
+}
+
+func (p *Postgres) DeleteCredentialRefAt(ctx context.Context, userSub, serverID string, updatedAt time.Time) (bool, error) {
+	tag, err := p.pool.Exec(ctx, `DELETE FROM credential_refs WHERE user_sub = $1 AND server_id = $2 AND updated_at = $3`, userSub, serverID, updatedAt)
+	return tag.RowsAffected() > 0, err
 }
 
 func (p *Postgres) DeleteServerCredentialRefs(ctx context.Context, serverID string) error {

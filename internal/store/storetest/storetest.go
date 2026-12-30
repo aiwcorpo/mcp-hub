@@ -36,7 +36,7 @@ func oauthServers(t *testing.T, s store.Store) {
 	ctx := context.Background()
 	in := store.Server{
 		ID: "oauth-srv", DisplayName: "OAuth", URL: "https://x.test/mcp", CredentialKind: store.KindOAuth, CreatedBy: "u-1",
-		OAuth: store.OAuth{AuthorizationURL: "https://as.test/authorize", TokenURL: "https://as.test/token", ClientID: "hub", Scope: "mcp.read", Resource: "https://x.test/mcp"},
+		OAuth: store.OAuth{AuthorizationURL: "https://as.test/authorize", TokenURL: "https://as.test/token", ClientID: "hub", Scope: "mcp.read", Resource: "https://x.test/mcp", Issuer: "https://as.test", IssParameterSupported: true},
 	}
 	got, err := s.CreateServer(ctx, in, audit("server.create", in.ID))
 	if err != nil {
@@ -168,6 +168,17 @@ func credentials(t *testing.T, s store.Store) {
 
 	if err := s.DeleteCredentialRef(ctx, "u-2", "one"); err != nil {
 		t.Fatal(err)
+	}
+	stale := second.UpdatedAt.Add(-time.Second)
+	if gone, err := s.DeleteCredentialRefAt(ctx, "u-1", "one", stale); err != nil || gone {
+		t.Fatalf("delete at a stale UpdatedAt = %v, %v", gone, err)
+	}
+	cur, err := s.GetCredentialRef(ctx, "u-1", "one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gone, err := s.DeleteCredentialRefAt(ctx, "u-1", "one", cur.UpdatedAt); err != nil || !gone {
+		t.Fatalf("delete at the current UpdatedAt = %v, %v", gone, err)
 	}
 	if err := s.DeleteServerCredentialRefs(ctx, "one"); err != nil {
 		t.Fatal(err)

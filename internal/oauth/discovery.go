@@ -38,6 +38,9 @@ type Discovery struct {
 	// client registration. The hub does not use it: the administrator
 	// registers the client.
 	RegistrationURL string `json:"registrationUrl"`
+	// IssParameterSupported is authorization_response_iss_parameter_supported
+	// of the authorization server metadata (RFC 9207).
+	IssParameterSupported bool `json:"issParameterSupported"`
 }
 
 // DiscoveryError is a failure of discovery in words an administrator can act
@@ -92,7 +95,7 @@ func (d *Discoverer) Discover(ctx context.Context, serverURL string) (Discovery,
 
 	out := Discovery{
 		Resource: prm.Resource, Issuer: as.Issuer, AuthorizationURL: as.AuthorizationEndpoint, TokenURL: as.TokenEndpoint,
-		RegistrationURL: as.RegistrationEndpoint,
+		RegistrationURL: as.RegistrationEndpoint, IssParameterSupported: as.IssParameterSupported,
 	}
 	switch {
 	case challenge.scope != "":
@@ -220,6 +223,7 @@ type authorizationServerMetadata struct {
 	TokenEndpoint                 string   `json:"token_endpoint"`
 	RegistrationEndpoint          string   `json:"registration_endpoint"`
 	CodeChallengeMethodsSupported []string `json:"code_challenge_methods_supported"`
+	IssParameterSupported         bool     `json:"authorization_response_iss_parameter_supported"`
 }
 
 // authorizationServer reads RFC 8414 metadata for an issuer, with the OpenID

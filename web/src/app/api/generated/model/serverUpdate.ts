@@ -21,7 +21,7 @@ export interface ServerUpdate {
     credentialKind: ServerUpdate.CredentialKindEnum;
     oauth?: OAuthInput;
     /**
-     * Omitted or null removes the intermediary and its client secret. The client secret may be left out only when the token URL and the client id are the same as before. 
+     * Omitted or null removes the intermediary and its client secret. The client secret may be left out only when the token URL and the client id are the same as before. The stored secret is bound to that token URL and client id and is not sent when the server row differs. 
      */
     intermediary?: IntermediaryInput;
 }

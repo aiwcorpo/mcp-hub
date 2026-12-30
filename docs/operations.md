@@ -34,6 +34,8 @@ A backup is worth what its last restore test was worth. Try one on a spare machi
 4. If the release changed a file in `deploy/openbao/policies/mcp-hub-app.hcl`, apply it with `scripts/bao-policy.sh`. OpenBao self-initialization runs only on the first start of an empty store, so a policy file changed later is not picked up by itself. The script logs in with the admin AppRole created at initialization; the admin policy itself cannot be changed that way, and a release that needs it says so in its notes.
 5. `docker compose logs app` should show the migration and `docker compose ps` all services healthy. A new `postgres` or `openbao` image tag in `compose.yaml` is a data upgrade by the image itself; read its release notes, and note that a Postgres major version needs a dump and restore rather than a plain image change.
 
+Secrets stored by a build older than the credential binding ([behavior.md](behavior.md)) have no binding and are refused: users connect their PAT or OAuth account again, and administrators save each server that has an intermediary or an OAuth client secret once more with the secret. A server with user OAuth also needs the new per-server redirect URI (`<MCP_HUB_PUBLIC_URL>/oauth/callback/<server id>`) registered at its authorization server before users connect again.
+
 The image tag is `MCP_HUB_VERSION` in `.env`. Keycloak, if used, is upgraded by changing its tag the same way; it migrates its schema on start. The realm file is imported only on the first start of Keycloak, so changes to it in a new release are applied with `kcadm.sh` ([identity.md](identity.md)); the release notes say which.
 
 ## Health and logs

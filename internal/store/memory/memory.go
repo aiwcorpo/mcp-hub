@@ -252,6 +252,18 @@ func (m *Store) DeleteCredentialRef(_ context.Context, userSub, serverID string)
 	return nil
 }
 
+func (m *Store) DeleteCredentialRefAt(_ context.Context, userSub, serverID string, updatedAt time.Time) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	k := credKey{userSub, serverID}
+	r, ok := m.creds[k]
+	if !ok || !r.UpdatedAt.Equal(updatedAt) {
+		return false, nil
+	}
+	delete(m.creds, k)
+	return true, nil
+}
+
 func (m *Store) DeleteServerCredentialRefs(_ context.Context, serverID string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

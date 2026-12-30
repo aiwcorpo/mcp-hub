@@ -31,23 +31,37 @@ func ValidateOAuthClientSecret(secret string) error {
 
 func oauthClientPath(serverID string) string { return "oauth-client/" + serverID }
 
-// PutOAuthClientSecret stores the client secret of a server's OAuth client.
-// An empty secret removes the stored one, so that a switch to a public client
-// leaves nothing behind.
-func (s *Service) PutOAuthClientSecret(ctx context.Context, serverID, secret string) error {
+// PutOAuthClientSecret stores the client secret of the OAuth client of srv,
+// bound to the token URL and client id srv has now. An empty secret removes
+// the stored one, so that a switch to a public client leaves nothing behind.
+func (s *Service) PutOAuthClientSecret(ctx context.Context, srv store.Server, secret string) error {
 	if secret == "" {
-		return s.DeleteOAuthClientSecret(ctx, serverID)
+		return s.DeleteOAuthClientSecret(ctx, srv.ID)
 	}
-	return s.Vault.Put(ctx, oauthClientPath(serverID), map[string]string{intermediarySecretField: secret})
+	data := withBinding(map[string]string{intermediarySecretField: secret}, OAuthClientBinding(srv))
+	return s.Vault.Put(ctx, oauthClientPath(srv.ID), data)
 }
 
 // GetOAuthClientSecret returns the client secret, or "" for a public client.
-func (s *Service) GetOAuthClientSecret(ctx context.Context, serverID string) (string, error) {
-	data, err := s.Vault.Get(ctx, oauthClientPath(serverID))
+// srv is the snapshot whose token URL the caller sends the secret to: the
+// secret is refused, with ErrBindingMismatch, unless it was saved for the
+// token URL and client id of srv and srv is still what the stored row says.
+func (s *Service) GetOAuthClientSecret(ctx context.Context, srv store.Server) (string, error) {
+	data, err := s.Vault.Get(ctx, oauthClientPath(srv.ID))
 	if errors.Is(err, vault.ErrNotFound) {
 		return "", nil
 	}
 	if err != nil {
+		return "", err
+	}
+	cur, err := s.currentServer(ctx, srv.ID)
+	if errors.Is(err, ErrNotConnected) {
+		return "", ErrBindingMismatch
+	}
+	if err != nil {
+		return "", err
+	}
+	if err := s.checkAdminSecret(srv.ID, data, OAuthClientBinding(srv), OAuthClientBinding(cur)); err != nil {
 		return "", err
 	}
 	return data[intermediarySecretField], nil
@@ -79,11 +93,13 @@ func oauthPath(serverID, userSub string) string {
 	return "oauth/" + serverID + "/" + hex.EncodeToString(sum[:16])
 }
 
-// PutOAuthToken stores the tokens of a user, replacing earlier ones, and the
-// reference that makes the server show as connected.
-func (s *Service) PutOAuthToken(ctx context.Context, userSub, serverID string, t OAuthToken) error {
+// PutOAuthToken stores the tokens of a user for the server as srv describes
+// it, replacing earlier ones, and the reference that makes the server show as
+// connected. The tokens are bound to the origin, token URL and client id of srv.
+func (s *Service) PutOAuthToken(ctx context.Context, userSub string, srv store.Server, t OAuthToken) error {
+	serverID := srv.ID
 	p := oauthPath(serverID, userSub)
-	data := map[string]string{oauthAccessField: t.AccessToken, oauthIssuedField: t.IssuedAt.UTC().Format(time.RFC3339)}
+	data := withBinding(map[string]string{oauthAccessField: t.AccessToken, oauthIssuedField: t.IssuedAt.UTC().Format(time.RFC3339)}, UserBinding(srv))
 	if t.RefreshToken != "" {
 		data[oauthRefreshField] = t.RefreshToken
 	}
@@ -102,22 +118,19 @@ func (s *Service) PutOAuthToken(ctx context.Context, userSub, serverID string, t
 	return err
 }
 
-// GetOAuthToken returns the tokens of a user for a server.
-func (s *Service) GetOAuthToken(ctx context.Context, userSub, serverID string) (OAuthToken, error) {
-	ref, err := s.Store.GetCredentialRef(ctx, userSub, serverID)
-	if errors.Is(err, store.ErrNotFound) {
-		return OAuthToken{}, ErrNotConnected
-	}
+// GetOAuthToken returns the tokens of a user for the server as srv describes
+// it. ErrNotConnected also covers tokens bound to another origin, kind or
+// client than srv or the stored row has; the ones that do not fit the row are
+// deleted.
+func (s *Service) GetOAuthToken(ctx context.Context, userSub string, srv store.Server) (OAuthToken, error) {
+	ref, err := s.Ref(ctx, userSub, srv.ID)
 	if err != nil {
 		return OAuthToken{}, err
 	}
 	if ref.Kind != store.KindOAuth {
 		return OAuthToken{}, ErrNotConnected
 	}
-	data, err := s.Vault.Get(ctx, ref.VaultPath)
-	if errors.Is(err, vault.ErrNotFound) {
-		return OAuthToken{}, ErrNotConnected
-	}
+	data, err := s.verified(ctx, ref, &srv)
 	if err != nil {
 		return OAuthToken{}, err
 	}

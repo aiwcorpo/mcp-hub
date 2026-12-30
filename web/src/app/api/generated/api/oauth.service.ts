@@ -41,7 +41,7 @@ export class OauthService extends BaseService {
 
     /**
      * Start connecting the caller\&#39;s account to a server of kind oauth.
-     * Needs the portal session, not a bearer token. The state of the flow is bound to that session: the callback is accepted only from the same session, once, within ten minutes. Open &#x60;authorizationUrl&#x60; in the browser. The authorization code is exchanged with PKCE (S256) at &#x60;/oauth/callback&#x60;. Remove the connection with &#x60;DELETE /servers/{id}/credential&#x60;. 
+     * Needs the portal session, not a bearer token. The state of the flow is bound to that session: the callback is accepted only from the same session, once, within ten minutes. Open &#x60;authorizationUrl&#x60; in the browser. The authorization code is exchanged with PKCE (S256) at &#x60;/oauth/callback/{id}&#x60;, the &#x60;redirectUri&#x60; of the server. Remove the connection with &#x60;DELETE /servers/{id}/credential&#x60;. 
      * @endpoint post /servers/{id}/oauth/authorize
      * @param id 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
