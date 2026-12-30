@@ -28,6 +28,10 @@ const (
 	maxParallelLists  = 8
 	codeMethodMissing = -32601
 	codeInternal      = -32603
+
+	// defaultListTimeout is long enough for a token refresh and a slow start of
+	// a server, and shorter than the time AI clients wait for a list.
+	defaultListTimeout = 15 * time.Second
 )
 
 // ServeAggregated serves /mcp: the tools of every server the caller may use,
@@ -154,9 +158,12 @@ func (g *Gateway) aggregateList(w http.ResponseWriter, r *http.Request, p *acces
 }
 
 // listServerTools lists every page of a server's tools as the user, records
-// them in the catalog and returns those the user's role may call.
+// them in the catalog and returns those the user's role may call. A server that
+// accepts the request and never answers fails after listTimeout.
 func (g *Gateway) listServerTools(ctx context.Context, p *access.Principal, srv store.Server) ([]json.RawMessage, error) {
-	target, err := g.upstreamTarget(ctx, p, srv)
+	listCtx, cancel := context.WithTimeout(ctx, g.listTimeout)
+	defer cancel()
+	target, err := g.upstreamTarget(listCtx, p, srv)
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +175,7 @@ func (g *Gateway) listServerTools(ctx context.Context, p *access.Principal, srv 
 		if cursor != "" {
 			params["cursor"] = cursor
 		}
-		raw, err := g.callUpstream(ctx, p, srv, key, target, "tools/list", params, nil)
+		raw, err := g.callUpstream(listCtx, p, srv, key, target, "tools/list", params, nil)
 		if err != nil {
 			g.afterCall(srv, target, err)
 			return nil, err

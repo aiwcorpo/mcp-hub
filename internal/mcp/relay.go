@@ -113,6 +113,10 @@ type Gateway struct {
 	Version   string
 	Log       *slog.Logger
 
+	// listTimeout bounds listing the tools of one server on the aggregated
+	// endpoint. Zero means defaultListTimeout.
+	listTimeout time.Duration
+
 	proxy *httputil.ReverseProxy
 	// client is the hub's own MCP client of the aggregated endpoint.
 	client *upstream.Client
@@ -148,6 +152,9 @@ func NewGateway(g Gateway) *Gateway {
 	transport := gw.Guard.Transport()
 	if gw.Version == "" {
 		gw.Version = "dev"
+	}
+	if gw.listTimeout == 0 {
+		gw.listTimeout = defaultListTimeout
 	}
 	gw.client = &upstream.Client{HTTP: &http.Client{Transport: transport, CheckRedirect: netguard.SameOriginRedirect}, Version: gw.Version}
 	gw.proxy = &httputil.ReverseProxy{
