@@ -358,12 +358,22 @@ func (g *Gateway) ServeServer(w http.ResponseWriter, r *http.Request) {
 	up.refused = &refused
 	start := time.Now()
 	rec := &statusRecorder{ResponseWriter: w}
+	finished := false
+	// Deferred because the proxy panics with http.ErrAbortHandler when the
+	// client or the server goes away mid-answer, and the server may have run
+	// the tool by then.
+	defer func() {
+		status := statusText(rec.status)
+		switch {
+		case refused:
+			status = "refused"
+		case !finished, rec.status == 0 && r.Context().Err() != nil:
+			status = "aborted"
+		}
+		g.recordCall(r, p, id, msg, class, status, time.Since(start))
+	}()
 	g.proxy.ServeHTTP(rec, r.WithContext(context.WithValue(r.Context(), proxiedKey{}, up)))
-	status := statusText(rec.status)
-	if refused {
-		status = "refused"
-	}
-	g.recordCall(r, p, id, msg, class, status, time.Since(start))
+	finished = true
 }
 
 // upstreamTarget lays out the credential headers for a server: the user's
