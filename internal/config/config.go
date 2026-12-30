@@ -91,7 +91,9 @@ func Load(getenv func(string) string) (*Config, error) {
 		BootstrapPasswordFile: valueOr(getenv("MCP_HUB_BOOTSTRAP_ADMIN_PASSWORD_FILE"), "/secrets/bootstrap-admin-password"),
 		LogRetentionDays:      90,
 		OIDC: OIDC{
-			Issuer:         strings.TrimRight(getenv("MCP_HUB_OIDC_ISSUER"), "/"),
+			// Kept as written: issuers are compared as exact strings, and those
+			// of Auth0 and authentik end in a slash.
+			Issuer:         getenv("MCP_HUB_OIDC_ISSUER"),
 			DiscoveryURL:   strings.TrimRight(getenv("MCP_HUB_OIDC_DISCOVERY_URL"), "/"),
 			ClientID:       getenv("MCP_HUB_OIDC_CLIENT_ID"),
 			ClientSecret:   getenv("MCP_HUB_OIDC_CLIENT_SECRET"),
