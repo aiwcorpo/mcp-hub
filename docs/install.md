@@ -49,15 +49,15 @@ The last command of either path prints the bootstrap password. It is shown once;
 On a machine with internet access and Docker:
 
 ```
-offline/build.sh -v 0.1.0 -a amd64
+offline/build.sh -v 0.0.1 -a amd64
 ```
 
-The result is `offline/dist/mcp-hub-offline-0.1.0-linux-amd64.tar.gz` and `offline/dist/SHA256SUMS`. The app image is cross-compiled for the target architecture and the Postgres, OpenBao and Keycloak images are pulled for it, so the bundle can be built on an arm64 machine for an amd64 host. It holds one `docker save` file per image in `images/`, `compose.yaml`, `.env.example` with `PULL_POLICY=never`, `deploy/`, `scripts/`, `load-images.sh`, checksums, `THIRD-PARTY.md`, and a `README.md` with the install steps for the offline host, which [offline/INSTALL.md](../offline/INSTALL.md) renders. The script needs `docker` (with buildx) and `go`, and refuses the version `dev`.
+The result is `offline/dist/mcp-hub-offline-0.0.1-linux-amd64.tar.gz` and `offline/dist/SHA256SUMS`. The app image is cross-compiled for the target architecture and the Postgres, OpenBao and Keycloak images are pulled for it, so the bundle can be built on an arm64 machine for an amd64 host. It holds one `docker save` file per image in `images/`, `compose.yaml`, `.env.example` with `PULL_POLICY=never`, `deploy/`, `scripts/`, `load-images.sh`, checksums, `THIRD-PARTY.md`, and a `README.md` with the install steps for the offline host, which [offline/INSTALL.md](../offline/INSTALL.md) renders. The script needs `docker` (with buildx) and `go`, and refuses the version `dev`.
 
 On the target machine:
 
 ```
-tar -xzf mcp-hub-offline-0.1.0-linux-amd64.tar.gz && cd mcp-hub-offline-0.1.0-linux-amd64
+tar -xzf mcp-hub-offline-0.0.1-linux-amd64.tar.gz && cd mcp-hub-offline-0.0.1-linux-amd64
 ./load-images.sh                  # checks the checksums, then docker load
 ```
 
