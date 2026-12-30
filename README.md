@@ -3,6 +3,7 @@
 [![CI](https://github.com/aiwcorpo/mcp-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/aiwcorpo/mcp-hub/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/aiwcorpo/mcp-hub)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/aiwcorpo/mcp-hub/badge)](https://scorecard.dev/viewer/?uri=github.com/aiwcorpo/mcp-hub)
+[![mcp-hub on Glama](https://glama.ai/mcp/servers/aiwcorpo/mcp-hub/badges/score.svg)](https://glama.ai/mcp/servers/aiwcorpo/mcp-hub)
 
 **Give Claude Code, Cursor and VS Code access to company tools without sharing one admin token.**
 
