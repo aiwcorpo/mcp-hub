@@ -1,7 +1,7 @@
 # The web and build stages run on the build machine and cross-compile, so an amd64
 # image builds on an arm64 host without emulating npm and the Go compiler.
 # Bases are pinned to index digests so a release builds from known inputs; dependabot moves them.
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS web
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
