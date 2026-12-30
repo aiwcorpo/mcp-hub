@@ -630,7 +630,7 @@ func (a *API) listCallLog(w http.ResponseWriter, r *http.Request) {
 	if _, ok := a.requireAdmin(w, r); !ok {
 		return
 	}
-	limit := int(queryInt(r, "limit"))
+	limit := queryLimit(r)
 	calls, err := a.Store.ListCalls(r.Context(), store.CallFilter{
 		ServerID: r.URL.Query().Get("server"), UserSub: r.URL.Query().Get("user"), BeforeID: queryInt(r, "before"), Limit: limit,
 	})
@@ -656,7 +656,7 @@ func (a *API) listCallLog(w http.ResponseWriter, r *http.Request) {
 		out = append(out, item{c.ID, c.At, c.UserSub, c.UserName, c.ServerID, c.Tool, c.Class, c.Status, c.DurationMS, c.RequestID, c.ArgsSHA256})
 	}
 	var next int64
-	if len(calls) == store.ClampLimit(limit) {
+	if len(calls) == limit {
 		next = calls[len(calls)-1].ID
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": out, "next": next})
@@ -666,7 +666,7 @@ func (a *API) listAdminLog(w http.ResponseWriter, r *http.Request) {
 	if _, ok := a.requireAdmin(w, r); !ok {
 		return
 	}
-	limit := int(queryInt(r, "limit"))
+	limit := queryLimit(r)
 	entries, err := a.Store.ListAdmin(r.Context(), queryInt(r, "before"), limit)
 	if err != nil {
 		a.serverError(w, r, err)
@@ -687,7 +687,7 @@ func (a *API) listAdminLog(w http.ResponseWriter, r *http.Request) {
 		out = append(out, item{e.ID, e.At, e.ActorSub, e.ActorName, e.Action, e.TargetType, e.TargetID, nonNilMap(e.Detail)})
 	}
 	var next int64
-	if len(entries) == store.ClampLimit(limit) {
+	if len(entries) == limit {
 		next = entries[len(entries)-1].ID
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": out, "next": next})
