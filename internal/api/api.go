@@ -222,13 +222,10 @@ func queryInt(r *http.Request, name string) int64 {
 	return n
 }
 
-// queryLimit reads the page size. The bound is applied before the conversion
-// so a huge value cannot wrap where int is 32 bits.
+// queryLimit reads the page size at 32 bits, so the conversion to int cannot
+// wrap: a larger value comes back as the int32 maximum and is clamped.
 func queryLimit(r *http.Request) int {
-	n := queryInt(r, "limit")
-	if n > store.MaxLimit {
-		n = store.MaxLimit
-	}
+	n, _ := strconv.ParseInt(r.URL.Query().Get("limit"), 10, 32)
 	return store.ClampLimit(int(n))
 }
 
