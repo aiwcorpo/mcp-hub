@@ -63,7 +63,7 @@ func newEnv(t *testing.T, allowPlain bool) *env {
 	}
 	a := &iapi.API{
 		Store: st, Creds: &credentials.Service{Store: st, Vault: v}, Login: mgr, Verifier: tokens,
-		Calls: &calllog.Recorder{Store: st, Log: quiet}, GroupPrefix: "mcp-", AllowPlainHTTP: allowPlain, Log: quiet,
+		Calls: &calllog.Recorder{Store: st, Log: quiet}, GroupPrefix: "mcp-", AllowPlainHTTP: allowPlain, PublicClientID: "mcp-hub-cli", Log: quiet,
 	}
 	mux := http.NewServeMux()
 	mgr.Register(mux)
@@ -434,7 +434,7 @@ func TestSessionCookieNeedsCSRFToken(t *testing.T) {
 	var out map[string]any
 	_ = json.NewDecoder(r.Body).Decode(&out)
 	r.Body.Close()
-	if r.StatusCode != 200 || out["authenticated"] != false || out["loginUrl"] != "/auth/login" {
+	if r.StatusCode != 200 || out["authenticated"] != false || out["loginUrl"] != "/auth/login" || out["publicClientId"] != "mcp-hub-cli" {
 		t.Fatalf("anonymous session = %d %v", r.StatusCode, out)
 	}
 }

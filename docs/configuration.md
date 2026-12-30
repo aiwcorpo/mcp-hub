@@ -14,6 +14,7 @@ Defined in `internal/config/config.go`. A variable that is required and missing,
 | `MCP_HUB_OIDC_ISSUER` | | issuer of the IdP; empty starts the app without one |
 | `MCP_HUB_OIDC_CLIENT_ID`, `MCP_HUB_OIDC_CLIENT_SECRET` | | confidential client of the portal; required with an issuer |
 | `MCP_HUB_OIDC_AUDIENCE` | client id | expected `aud` of tokens of AI clients |
+| `MCP_HUB_OIDC_PUBLIC_CLIENT_ID` | `mcp-hub-cli` | public client of AI clients at the IdP; the portal puts it into the client snippets |
 | `MCP_HUB_OIDC_DISCOVERY_URL` | | where to fetch the discovery document when the issuer is not reachable from the app; its `issuer` must still equal `MCP_HUB_OIDC_ISSUER` |
 | `MCP_HUB_IDP_PROXY_URL` | | forwards `/auth/` to the bundled Keycloak, for example `http://keycloak:8080` |
 | `MCP_HUB_GROUPS_CLAIM` | `groups` | claim with group names |

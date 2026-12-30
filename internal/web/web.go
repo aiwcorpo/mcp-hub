@@ -111,6 +111,7 @@ func New(d Deps) *Server {
 	}
 	if d.IdP != nil {
 		a.Verifier = d.IdP
+		a.PublicClientID = cfg.OIDC.PublicClientID
 	}
 	a.Register(mux)
 

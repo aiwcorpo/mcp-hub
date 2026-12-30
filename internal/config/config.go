@@ -29,8 +29,12 @@ type OIDC struct {
 	ClientID     string
 	ClientSecret string
 	Audience     string
-	GroupsClaim  string
-	GroupPrefix  string
+	// PublicClientID is the public client that AI clients sign in with. The
+	// hub only shows it in the portal snippets: clients need it because the
+	// hub does not register clients dynamically.
+	PublicClientID string
+	GroupsClaim    string
+	GroupPrefix    string
 }
 
 // Enabled reports whether an identity provider is configured.
@@ -87,12 +91,13 @@ func Load(getenv func(string) string) (*Config, error) {
 		BootstrapPasswordFile: valueOr(getenv("MCP_HUB_BOOTSTRAP_ADMIN_PASSWORD_FILE"), "/secrets/bootstrap-admin-password"),
 		LogRetentionDays:      90,
 		OIDC: OIDC{
-			Issuer:       strings.TrimRight(getenv("MCP_HUB_OIDC_ISSUER"), "/"),
-			DiscoveryURL: strings.TrimRight(getenv("MCP_HUB_OIDC_DISCOVERY_URL"), "/"),
-			ClientID:     getenv("MCP_HUB_OIDC_CLIENT_ID"),
-			ClientSecret: getenv("MCP_HUB_OIDC_CLIENT_SECRET"),
-			GroupsClaim:  valueOr(getenv("MCP_HUB_GROUPS_CLAIM"), "groups"),
-			GroupPrefix:  valueOr(getenv("MCP_HUB_GROUP_PREFIX"), "mcp-"),
+			Issuer:         strings.TrimRight(getenv("MCP_HUB_OIDC_ISSUER"), "/"),
+			DiscoveryURL:   strings.TrimRight(getenv("MCP_HUB_OIDC_DISCOVERY_URL"), "/"),
+			ClientID:       getenv("MCP_HUB_OIDC_CLIENT_ID"),
+			ClientSecret:   getenv("MCP_HUB_OIDC_CLIENT_SECRET"),
+			PublicClientID: valueOr(getenv("MCP_HUB_OIDC_PUBLIC_CLIENT_ID"), "mcp-hub-cli"),
+			GroupsClaim:    valueOr(getenv("MCP_HUB_GROUPS_CLAIM"), "groups"),
+			GroupPrefix:    valueOr(getenv("MCP_HUB_GROUP_PREFIX"), "mcp-"),
 		},
 		Bao: Bao{
 			Addr:         getenv("MCP_HUB_BAO_ADDR"),

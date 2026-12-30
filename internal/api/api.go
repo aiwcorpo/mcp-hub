@@ -46,6 +46,9 @@ type API struct {
 	Calls          *calllog.Recorder
 	GroupPrefix    string
 	AllowPlainHTTP bool
+	// PublicClientID is the client id AI clients sign in with, shown in the
+	// portal snippets. Empty without an IdP.
+	PublicClientID string
 	// Guard refuses servers and token endpoints at addresses the hub may not
 	// connect to, so that the mistake shows when they are saved. Nil skips the check.
 	Guard        *netguard.Policy

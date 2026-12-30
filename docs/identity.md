@@ -14,7 +14,7 @@ The prefix `mcp-` is `MCP_HUB_GROUP_PREFIX`. A user with no group for a server d
 The hub needs two clients at the IdP:
 
 - A confidential client for the portal, with the redirect URI `<MCP_HUB_PUBLIC_URL>/auth/callback`, PKCE S256, and the groups claim (`MCP_HUB_GROUPS_CLAIM`, `groups` by default) in its tokens. Its id and secret are `MCP_HUB_OIDC_CLIENT_ID` and `MCP_HUB_OIDC_CLIENT_SECRET`.
-- A public client with PKCE for AI clients, with redirect URIs `http://localhost:*` and `http://127.0.0.1:*`, the same groups claim and an audience mapper that puts `MCP_HUB_OIDC_AUDIENCE` into `aud`. The bundled realm names it `mcp-hub-cli`.
+- A public client with PKCE for AI clients, with redirect URIs `http://localhost:*` and `http://127.0.0.1:*`, the same groups claim and an audience mapper that puts `MCP_HUB_OIDC_AUDIENCE` into `aud`. The bundled realm names it `mcp-hub-cli`. With your own IdP, set its client id in `MCP_HUB_OIDC_PUBLIC_CLIENT_ID`, so that the portal shows it in the client snippets.
 
 The bundled Keycloak creates both for you. With your own IdP you create them yourself.
 

@@ -21,6 +21,10 @@ export interface Session {
      * True while MCP_HUB_ALLOW_PLAIN_HTTP_UPSTREAM is set, a test mode that admits http servers and servers without credentials.
      */
     allowPlainHttpUpstream: boolean;
+    /**
+     * Client id of the public client AI clients sign in with (MCP_HUB_OIDC_PUBLIC_CLIENT_ID). Absent without an identity provider.
+     */
+    publicClientId?: string;
     csrfToken?: string;
     expiresAt?: string;
     user?: User;

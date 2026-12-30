@@ -31,13 +31,14 @@ type sessionBody struct {
 	LoginURL               string    `json:"loginUrl"`
 	LocalLogin             bool      `json:"localLogin"`
 	AllowPlainHTTPUpstream bool      `json:"allowPlainHttpUpstream"`
+	PublicClientID         string    `json:"publicClientId,omitempty"`
 	CSRFToken              string    `json:"csrfToken,omitempty"`
 	ExpiresAt              time.Time `json:"expiresAt,omitzero"`
 	User                   *userBody `json:"user,omitempty"`
 }
 
 func (a *API) getSession(w http.ResponseWriter, r *http.Request) {
-	out := sessionBody{LoginURL: "/auth/login", LocalLogin: a.Login.LocalLoginEnabled(), AllowPlainHTTPUpstream: a.AllowPlainHTTP}
+	out := sessionBody{LoginURL: "/auth/login", LocalLogin: a.Login.LocalLoginEnabled(), AllowPlainHTTPUpstream: a.AllowPlainHTTP, PublicClientID: a.PublicClientID}
 	if p, sess, err := a.Login.Authenticate(r); err == nil {
 		out.Authenticated = true
 		out.CSRFToken = sess.CSRFToken
