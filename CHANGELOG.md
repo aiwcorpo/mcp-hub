@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Releases carry the build provenance of their files as `mcp-hub-<version>.intoto.jsonl`, so the bundles, SBOMs and
+  `SHA256SUMS` can be verified with `gh attestation verify --bundle` without the GitHub API. See SECURITY.md.
+
 ### Fixed
 
 - `offline/build.sh` reads the platform of each saved image from the archive instead of `docker image inspect

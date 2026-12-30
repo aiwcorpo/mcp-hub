@@ -11,7 +11,7 @@
 #   bundles  contents: read. One offline bundle per architecture through offline/build.sh -i, which saves the image
 #            digest that image signed instead of rebuilding it. The package must be public: there is no login here.
 #   release  contents, id-token, attestations: write. No checkout and no build tool; assembles SHA256SUMS, attests the
-#            release files and creates the draft release.
+#            release files, adds the provenance bundle as mcp-hub-<version>.intoto.jsonl and creates the draft release.
 # The bundles job is also exercised on pull requests by offline.yml, without publishing.
 name: release
 
@@ -284,9 +284,22 @@ jobs:
           cd ../files
           sha256sum -- *.tar.gz *.spdx.json >SHA256SUMS
       - name: Attest the release files
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: files/*
+      # The action writes the Sigstore bundle as one line of JSON, so the file is already JSON Lines. It is added after
+      # the attestation and stays out of SHA256SUMS: it attests those files and cannot be one of its own subjects.
+      - name: Add the provenance bundle to the release files
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          if [ "$(wc -l <"$BUNDLE")" -ne 1 ] ||
+            ! jq -es 'length == 1 and (.[0].mediaType | startswith("application/vnd.dev.sigstore.bundle"))' "$BUNDLE" >/dev/null; then
+            echo "$BUNDLE is not one Sigstore bundle in JSON Lines" >&2
+            exit 1
+          fi
+          cp "$BUNDLE" "files/mcp-hub-$VERSION.intoto.jsonl"
       - name: Draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

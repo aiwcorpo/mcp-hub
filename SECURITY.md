@@ -63,4 +63,16 @@ The offline bundles hold the image that was signed in the registry. The files of
 gh attestation verify mcp-hub-offline-<version>-linux-amd64.tar.gz -R aiwcorpo/mcp-hub
 ```
 
+The same attestation is attached to the release as `mcp-hub-<version>.intoto.jsonl` (a Sigstore bundle in JSON Lines),
+so a host without access to the GitHub API can check the files. It is not listed in `SHA256SUMS`, because it attests that
+file. Fetch the Sigstore trusted root once on a connected machine and copy it along with the release files:
+
+```sh
+gh attestation trusted-root >trusted_root.jsonl
+gh attestation verify mcp-hub-offline-<version>-linux-amd64.tar.gz -R aiwcorpo/mcp-hub \
+  --bundle mcp-hub-<version>.intoto.jsonl --custom-trusted-root trusted_root.jsonl
+```
+
+0.0.1 has no such file for its release files.
+
 The `SHA256SUMS` inside a bundle only detects corruption, because it travels in the same archive as the files it covers.

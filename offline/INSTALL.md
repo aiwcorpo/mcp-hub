@@ -16,10 +16,13 @@ bundled Keycloak and the maintenance scripts. Nothing is pulled from the network
 
 ## Install
 
-1. Download `SHA256SUMS` next to the archive, check the archive, unpack it and load the images:
+1. Download `SHA256SUMS` and `mcp-hub-@VERSION@.intoto.jsonl` next to the archive, and on a connected machine save the
+   Sigstore trusted root with `gh attestation trusted-root >trusted_root.jsonl`. Check the archive, unpack it and load
+   the images:
    ```bash
    sha256sum -c --ignore-missing SHA256SUMS
-   gh attestation verify mcp-hub-offline-@VERSION@-linux-*.tar.gz -R aiwcorpo/mcp-hub
+   gh attestation verify mcp-hub-offline-@VERSION@-linux-*.tar.gz -R aiwcorpo/mcp-hub \
+     --bundle mcp-hub-@VERSION@.intoto.jsonl --custom-trusted-root trusted_root.jsonl
    tar xzf mcp-hub-offline-@VERSION@-linux-*.tar.gz
    cd mcp-hub-offline-@VERSION@-linux-*/
    ./load-images.sh
