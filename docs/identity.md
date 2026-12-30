@@ -99,12 +99,14 @@ Being in `mcp-admin` gives no role on any server: an administrator who wants to 
 For sites without a directory, or for the first administrator:
 
 ```
-kc create users -r $R -s username=<user> -s enabled=true
+kc create users -r $R -s username=<user> -s enabled=true -s email=<email> -s firstName=<first-name> -s lastName=<last-name>
 kc set-password -r $R --username <user> --new-password '<password>'
 U=$(kc get users -r $R -q username=<user> --fields id --format csv --noquotes)
 G=$(kc get groups -r $R -q search=mcp-admin --fields id --format csv --noquotes)
 kc update users/$U/groups/$G -r $R -s realm=$R -s userId=$U -s groupId=$G -n
 ```
+
+Keycloak requires the email and both names. A user created without them gets an "Update Account Information" form at the first sign-in.
 
 To grant a server role, repeat the last two lines with the group of that server.
 
