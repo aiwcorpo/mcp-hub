@@ -23,7 +23,7 @@ mcp-hub is a self-hosted MCP gateway: one endpoint in front of all your MCP serv
 
 You need Docker with Compose v2, `make`, `curl` and `jq`. The development stack brings its own Keycloak, test users and a sample MCP server, and listens only on `127.0.0.1:9443`:
 
-```
+```sh
 git clone https://github.com/aiwcorpo/mcp-hub.git && cd mcp-hub
 make up
 ./scripts/quickstart.sh
@@ -31,7 +31,7 @@ make up
 
 The first build takes a few minutes, depending on your connection. The script registers the sample server and then acts as hub-reader, who has only the group `mcp-sample-read`:
 
-```
+```text
 hub-reader lists the tools:
   greet
 hub-reader calls greet (read):
@@ -66,15 +66,14 @@ flowchart LR
 
 ### In detail
 
-- Aggregates any MCP server that speaks Streamable HTTP. An administrator adds it by URL in the portal; nothing is listed in configuration files.
-- Serves `/mcp` (every server the caller may use, tools named `<server>__<tool>`) and `/mcp/<server>` (one server, original tool names).
-- Signs users in with OIDC. AI clients get a token from the IdP with PKCE; the hub validates issuer, audience, signature and expiry, and never forwards that token to a server.
-- Decides access only from IdP groups: `mcp-<server>-read`, `-write`, `-destructive`, and `mcp-admin` for portal administrators. A server without a matching group is invisible to the user. The hub never stores group assignments.
-- Classifies every tool as read, write or destructive from its MCP annotations; an administrator can override the class. `tools/list` is filtered and `tools/call` is checked again.
-- Stores per-user credentials in OpenBao, not in Postgres: a personal access token the user pastes in the portal, or an OAuth 2.0 connection (authorization code with PKCE, refreshed by the hub). A server can also sit behind an intermediary such as Kong that wants its own client-credentials token.
-- Keeps a call log (user, server, tool, class, status, duration, SHA-256 of the arguments) and an admin log, in Postgres and as JSON lines on stdout.
+- Serves `/mcp` (every server the caller may use, tools named `<server>__<tool>`) and `/mcp/<server>` (one server, original tool names). Servers are added in the portal, never in configuration files.
+- AI clients get a token from the IdP with PKCE. The hub validates issuer, audience, signature and expiry, and never forwards that token to a server.
+- The groups are `mcp-<server>-read`, `-write`, `-destructive`, and `mcp-admin` for portal administrators. The hub never stores group assignments.
+- `tools/list` is filtered by class, and `tools/call` is checked again.
+- Credentials are kept in OpenBao, not in Postgres. An OAuth connection uses the authorization code flow with PKCE, and the hub refreshes it. A server can also sit behind an intermediary such as Kong that wants its own client-credentials token.
+- The call log also records the class and the duration, and there is a separate admin log. Both go to Postgres and, as JSON lines, to stdout.
 - Refuses outbound connections to loopback, link-local, metadata and its own networks unless you allow them.
-- Runs as `app`, `postgres`, `openbao`, a one-shot `init` and, with the `idp` profile, `keycloak` and a one-shot `keycloak-schema`, with one published port. Installs offline from a bundle.
+- The stack is `app`, `postgres`, `openbao`, a one-shot `init` and, with the `idp` profile, `keycloak` and a one-shot `keycloak-schema`.
 
 ### Limits
 
@@ -100,20 +99,20 @@ Point the client at `https://<your host>/mcp` for every server the user may use,
 
 Claude Code:
 
-```
+```sh
 claude mcp add --transport http --client-id mcp-hub-cli hub https://<your host>/mcp
 claude mcp login hub
 ```
 
 VS Code, in `.vscode/mcp.json`:
 
-```
+```json
 { "servers": { "hub": { "type": "http", "url": "https://<your host>/mcp", "oauth": { "clientId": "mcp-hub-cli" } } } }
 ```
 
 Cursor, in `mcp.json`:
 
-```
+```json
 { "mcpServers": { "hub": { "url": "https://<your host>/mcp", "auth": { "CLIENT_ID": "mcp-hub-cli" } } } }
 ```
 
