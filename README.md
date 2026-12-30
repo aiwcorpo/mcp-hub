@@ -42,7 +42,13 @@ hub-reader calls wipe (destructive):
 
 Then open `https://127.0.0.1:9443/`, accept the self-signed certificate and sign in as `hub-admin` with the password `hub-admin-dev-password` to see the call log and the tool classes. The other test users are in [CONTRIBUTING.md](CONTRIBUTING.md#development-stack). `make down` stops the stack. Every secret in it is a development value.
 
-No version has been released yet, so there is no image to pull; build from source until 0.0.1 is published. A production install is in [docs/install.md](docs/install.md).
+[0.0.1](https://github.com/aiwcorpo/mcp-hub/releases/tag/v0.0.1) is the first release. Its image is public and signed:
+
+```sh
+docker pull ghcr.io/aiwcorpo/mcp-hub:0.0.1
+```
+
+A production install from that image is in [docs/install.md](docs/install.md).
 
 ## How it works
 

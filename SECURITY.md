@@ -43,7 +43,6 @@ Out of scope:
 ## Supported versions
 
 The latest minor release receives fixes. Published versions are immutable; a fix ships as a new release.
-Before 0.0.1 is tagged, the `main` branch is the only supported version.
 
 ## Verifying releases
 

@@ -6,7 +6,7 @@ The stack needs an identity provider to be useful. Without one, only the local b
 
 ## Online, from a release image
 
-Released versions are published as `ghcr.io/aiwcorpo/mcp-hub:<version>`, with images from the first release on. Check out the tag of the version you want, so that `compose.yaml` and `deploy/` match the image, and pull:
+Released versions are published as `ghcr.io/aiwcorpo/mcp-hub:<version>`, the first one as `0.0.1`. Check out the tag of the version you want, so that `compose.yaml` and `deploy/` match the image, and pull:
 
 ```
 git clone https://github.com/aiwcorpo/mcp-hub.git mcp-hub && cd mcp-hub
@@ -52,7 +52,9 @@ On a machine with internet access and Docker:
 offline/build.sh -v 0.0.1 -a amd64
 ```
 
-The result is `offline/dist/mcp-hub-offline-0.0.1-linux-amd64.tar.gz` and `offline/dist/SHA256SUMS`. The app image is cross-compiled for the target architecture and the Postgres, OpenBao and Keycloak images are pulled for it, so the bundle can be built on an arm64 machine for an amd64 host. It holds one `docker save` file per image in `images/`, `compose.yaml`, `.env.example` with `PULL_POLICY=never`, `deploy/`, `scripts/`, `load-images.sh`, checksums, `THIRD-PARTY.md`, and a `README.md` with the install steps for the offline host, which [offline/INSTALL.md](../offline/INSTALL.md) renders. The script needs `docker` (with buildx) and `go`, and refuses the version `dev`.
+The result is `offline/dist/mcp-hub-offline-0.0.1-linux-amd64.tar.gz` and `offline/dist/SHA256SUMS`. The app image is cross-compiled for the target architecture and the Postgres, OpenBao and Keycloak images are pulled for it, so the bundle can be built on an arm64 machine for an amd64 host. It holds one `docker save` file per image in `images/`, `compose.yaml`, `.env.example` with `PULL_POLICY=never`, `deploy/`, `scripts/`, `load-images.sh`, checksums, `THIRD-PARTY.md`, and a `README.md` with the install steps for the offline host, which [offline/INSTALL.md](../offline/INSTALL.md) renders. The script needs Docker 28.1 or newer with buildx (it inspects one platform of a multi-platform image, which needs Engine API 1.49) and `go`, and refuses the version `dev`.
+
+Release 0.0.1 has no prebuilt bundle. Build one from a checkout of the tag `v0.0.1` with the command above.
 
 On the target machine:
 
