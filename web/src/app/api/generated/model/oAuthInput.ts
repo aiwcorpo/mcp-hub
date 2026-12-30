@@ -10,7 +10,7 @@
 
 
 /**
- * The OAuth client the hub uses to obtain a token for every user of the server (authorization code with PKCE). Register the `redirectUri` that the Server object shows at the authorization server. Without `authorizationUrl` and `tokenUrl` the hub discovers them from the 401 answer of the server when the server is saved, and fills `scope` and `resource` from the metadata when they are empty. Changing the client id or the token URL deletes the tokens users stored. 
+ * The OAuth client the hub uses to obtain a token for every user of the server (authorization code with PKCE). Register the `redirectUri` that the Server object shows at the authorization server. Without `authorizationUrl` and `tokenUrl` the hub discovers them from the 401 answer of the server when the server is saved, and fills `scope` and `resource` from the metadata when they are empty. Changing the client id or the token URL deletes the tokens users stored. Every secret the hub stores is bound to the origin, credential kind, token URL and client id it was saved for, and is refused when the server no longer matches. 
  */
 export interface OAuthInput { 
     /**
@@ -35,5 +35,13 @@ export interface OAuthInput {
      * RFC 8707 resource indicator sent with the authorization request and the code exchange.
      */
     resource?: string;
+    /**
+     * Issuer identifier of the authorization server (RFC 8414), without query or fragment. Optional. Filled from discovery when the endpoints are left out. When set, an `iss` parameter in the authorization response must equal it exactly. 
+     */
+    issuer?: string;
+    /**
+     * The authorization server announced `authorization_response_iss_parameter_supported` (RFC 9207). A response without `iss` is then refused. Set from discovery when the endpoints are left out, otherwise as given. 
+     */
+    issParameterSupported?: boolean;
 }
 

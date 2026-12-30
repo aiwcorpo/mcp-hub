@@ -487,6 +487,8 @@ func TestOAuthServerValidation(t *testing.T) {
 		"userinfo in endpoint": with("authorizationUrl", "https://u:p@as.corp.test/authorize"),
 		"control in scope":     with("scope", "a\nb"),
 		"control in secret":    with("clientSecret", "a\nb"),
+		"flag without issuer":  with("issParameterSupported", true),
+		"issuer with query":    with("issuer", "https://as.corp.test/?x=1"),
 		"no section":           func() map[string]any { b := oauthServerBody("sample"); delete(b, "oauth"); return b }(),
 		"nothing to discover":  with("tokenUrl", ""),
 		"discovery unavailable": func() map[string]any {

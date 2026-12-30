@@ -122,8 +122,8 @@
  "form.kindNone": "Brak (tylko z pośrednikiem)",
  "form.kindChangeHint": " Zmiana rodzaju usuwa poświadczenia, które użytkownicy zapisali dla tego serwera. ",
  "form.oauthClient": "Klient OAuth",
- "form.redirectRegister": "Zarejestruj ten adres przekierowania w serwerze autoryzacji:",
- "form.redirectAfterSave": " Po zapisaniu strona serwera pokaże adres przekierowania do zarejestrowania w serwerze autoryzacji. ",
+ "form.redirectRegister": "Zarejestruj ten adres przekierowania w serwerze autoryzacji. Każdy serwer ma własny:",
+ "form.redirectAfterSave": " Po zapisaniu strona serwera pokaże adres przekierowania do zarejestrowania w serwerze autoryzacji. Każdy serwer ma własny. ",
  "form.discovering": "Szukam...",
  "form.discover": "Wykryj punkty końcowe",
  "form.discoverHint": " Pyta serwer o jego odpowiedź 401. Zostaw punkty końcowe puste, a hub zrobi to przy zapisie. ",
@@ -265,5 +265,12 @@
  "common.loadingText": "Wczytywanie...",
  "notice.close": "Zamknij komunikat",
  "shell.themeLight": "Tryb jasny",
- "shell.themeDark": "Tryb ciemny"
+ "shell.themeDark": "Tryb ciemny",
+ "form.issuer": "Wystawca (opcjonalnie)",
+ "form.issuerHint": " Identyfikator serwera autoryzacji. Gdy jest podany, hub odrzuci odpowiedź autoryzacji, w której parametr iss jest inny. ",
+ "form.issParameter": "Serwer autoryzacji dodaje iss do swoich odpowiedzi (RFC 9207): odrzucaj odpowiedź bez niego",
+ "form.errOauthIssuer": "Wystawca musi być adresem URL bez zapytania i fragmentu albo pusty.",
+ "server.issuer": "Wystawca",
+ "server.issRequired": "Odpowiedź bez iss jest odrzucana.",
+ "server.redirectUriPerServer": "Zarejestruj go w serwerze autoryzacji; każdy serwer ma własny."
 }

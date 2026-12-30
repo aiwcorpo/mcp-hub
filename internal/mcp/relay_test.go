@@ -35,7 +35,9 @@ func (f fakeServers) ListServers(ctx context.Context) ([]store.Server, error) {
 
 type fakePATs struct{}
 
-func (fakePATs) GetPAT(context.Context, string, string) (string, error) { return "revoked-pat", nil }
+func (fakePATs) GetPAT(context.Context, string, store.Server) (string, error) {
+	return "revoked-pat", nil
+}
 
 func TestUpstreamAuthRefusalIsNotAHubAuthFailure(t *testing.T) {
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

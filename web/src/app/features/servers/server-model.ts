@@ -16,6 +16,8 @@ export interface OAuthForm {
   publicClient: boolean;
   scope: string;
   resource: string;
+  issuer: string;
+  issParameterSupported: boolean;
 }
 
 export interface IntermediaryForm {
@@ -50,6 +52,8 @@ export function emptyForm(): ServerForm {
       publicClient: false,
       scope: '',
       resource: '',
+      issuer: '',
+      issParameterSupported: false,
     },
     useIntermediary: false,
     intermediary: { tokenUrl: '', clientId: '', clientSecret: '', scope: '', audience: '' },
@@ -87,6 +91,8 @@ function oauthInput(form: OAuthForm): OAuthInput {
     publicClient: form.publicClient ? true : undefined,
     scope: optional(form.scope),
     resource: optional(form.resource),
+    issuer: optional(form.issuer),
+    issParameterSupported: form.issParameterSupported ? true : undefined,
   };
 }
 
@@ -135,6 +141,10 @@ export function validate(form: ServerForm, creating: boolean, allowPlainHttp = f
     }
     if ((o.authorizationUrl.trim() === '') !== (o.tokenUrl.trim() === '')) {
       return $localize`:@@form.errOauthEndpoints:Give both OAuth endpoints or neither: the hub then discovers them.`;
+    }
+    const issuerScheme = allowPlainHttp ? /^https?:\/\/[^\s?#]+$/ : /^https:\/\/[^\s?#]+$/;
+    if (o.issuer.trim() !== '' && !issuerScheme.test(o.issuer.trim())) {
+      return $localize`:@@form.errOauthIssuer:The issuer must be a URL without query or fragment, or empty.`;
     }
   }
   if (form.credentialKind === 'none' && !form.useIntermediary && !allowPlainHttp) {

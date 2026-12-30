@@ -42,6 +42,14 @@ type OAuth struct {
 	// Resource is the RFC 8707 resource indicator sent with the authorization
 	// request. It is empty when the authorization server does not need one.
 	Resource string
+	// Issuer is the issuer identifier of the authorization server (RFC 8414).
+	// When set, the callback requires that an iss parameter equals it. Empty
+	// means unknown: iss then cannot be compared.
+	Issuer string
+	// IssParameterSupported mirrors authorization_response_iss_parameter_supported
+	// (RFC 9207): the authorization server adds iss to every authorization
+	// response, so a response without it is refused.
+	IssParameterSupported bool
 }
 
 // Enabled reports whether the server has an OAuth client.
@@ -145,6 +153,10 @@ type Store interface {
 	ListUserCredentialRefs(ctx context.Context, userSub string) ([]CredentialRef, error)
 	ListServerCredentialRefs(ctx context.Context, serverID string) ([]CredentialRef, error)
 	DeleteCredentialRef(ctx context.Context, userSub, serverID string) error
+	// DeleteCredentialRefAt drops the reference only while it still has the
+	// given UpdatedAt, so a credential stored again meanwhile survives. It
+	// reports whether a row was removed.
+	DeleteCredentialRefAt(ctx context.Context, userSub, serverID string, updatedAt time.Time) (bool, error)
 	// DeleteServerCredentialRefs drops every reference of a server, used when
 	// its credential kind changes.
 	DeleteServerCredentialRefs(ctx context.Context, serverID string) error

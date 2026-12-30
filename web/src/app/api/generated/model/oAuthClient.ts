@@ -16,7 +16,12 @@ export interface OAuthClient {
     scope: string;
     resource: string;
     /**
-     * Register this redirect URI at the authorization server.
+     * Empty when none is stored.
+     */
+    issuer: string;
+    issParameterSupported: boolean;
+    /**
+     * Register this redirect URI at the authorization server. It is `<public URL>/oauth/callback/<server id>`, so it is different for every server. 
      */
     redirectUri: string;
 }

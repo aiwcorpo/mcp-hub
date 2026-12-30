@@ -66,7 +66,7 @@ type Tokens interface {
 
 // PATs gives the token a user stored for a server.
 type PATs interface {
-	GetPAT(ctx context.Context, userSub, serverID string) (string, error)
+	GetPAT(ctx context.Context, userSub string, srv store.Server) (string, error)
 }
 
 // OAuthTokens gives the access token of a user on a server of kind oauth.
@@ -133,6 +133,9 @@ func (t *Tester) Run(ctx context.Context, srv store.Server, userSub string) Resu
 				if errors.Is(err, credentials.ErrNoIntermediarySecret) {
 					return "", errors.New("the client secret of the intermediary is not stored, save the server again with the client secret")
 				}
+				if errors.Is(err, credentials.ErrBindingMismatch) {
+					return "", errors.New("the stored client secret of the intermediary was saved for another token URL or client id, save the server again with the client secret")
+				}
 				return "", err
 			}
 			interToken = tok.Value
@@ -143,7 +146,7 @@ func (t *Tester) Run(ctx context.Context, srv store.Server, userSub string) Resu
 			switch srv.CredentialKind {
 			case store.KindPAT:
 				var err error
-				if userToken, err = t.PATs.GetPAT(ctx, userSub, srv.ID); errors.Is(err, credentials.ErrNotConnected) {
+				if userToken, err = t.PATs.GetPAT(ctx, userSub, srv); errors.Is(err, credentials.ErrNotConnected) {
 					return "", errors.New("you have not stored your own token for this server, store it and test again: the test connects as you")
 				} else if err != nil {
 					return "", fmt.Errorf("your token could not be read from the credential store: %w", err)

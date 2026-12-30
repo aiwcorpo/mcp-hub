@@ -60,8 +60,24 @@
               what="redirect URI"
               i18n-what="@@server.redirectUriWhat"
             />
+            <span class="muted block" i18n="@@server.redirectUriPerServer"
+              >Register it at the authorization server; every server has its own.</span
+            >
           </dd>
         </div>
+        @if (o.issuer) {
+          <div class="fact-row">
+            <dt i18n="@@server.issuer">Issuer</dt>
+            <dd>
+              <code>{{ o.issuer }}</code>
+              @if (o.issParameterSupported) {
+                <span class="muted block" i18n="@@server.issRequired"
+                  >A response without iss is refused.</span
+                >
+              }
+            </dd>
+          </div>
+        }
       }
       <div class="fact-row">
         <dt i18n="@@server.role">Your role</dt>
