@@ -320,6 +320,9 @@ func parseChallenge(h string) map[string]string {
 			break
 		}
 		name := strings.ToLower(strings.TrimSpace(s[:eq]))
+		if name == "" {
+			break
+		}
 		s = strings.TrimLeft(s[eq+1:], " \t")
 		var val string
 		if strings.HasPrefix(s, `"`) {

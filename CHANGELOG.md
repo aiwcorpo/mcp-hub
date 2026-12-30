@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A WWW-Authenticate parameter whose name is only whitespace ends the parsing of the header, like any other unreadable
+  parameter, instead of being stored under an empty name.
+
 - `offline/build.sh` reads the platform of each saved image from the archive instead of `docker image inspect
   --platform`, which needs Docker 28.1. The bundles job of the 0.0.1 release failed on the runner's Docker 28.0.4, so
   0.0.1 shipped without prebuilt offline bundles. The script now needs Docker 28.0 or newer and `jq`, and says so when the
